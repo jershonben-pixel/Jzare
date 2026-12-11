@@ -1,0 +1,29 @@
+name: Publish Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        default: v1.0.0
+      run_id:
+        description: Windows VST3 run ID
+        required: true
+        default: "48894072172"
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - name: Download VST3 artifact
+        run: gh run download ${{ inputs.run_id }} --name Jzare-Windows-VST3 --dir artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Upload to release
+        run: gh release upload ${{ inputs.tag }} artifact/* --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
