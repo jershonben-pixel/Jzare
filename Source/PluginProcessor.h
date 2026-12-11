@@ -32,6 +32,37 @@ public:
 
     juce::AudioProcessorValueTreeState parameters;
 
+    // One preset set per Morph state: Atmosphere, Dream, Rhythm, Chaos.
+    struct MorphPreset
+    {
+        float grainSize = 120.0f;
+        float density = 12.0f;
+        float position = 35.0f;
+        float pitch = 0.0f;
+        float spread = 55.0f;
+        float feedback = 30.0f;
+        float filter = 8000.0f;
+        float mix = 65.0f;
+    };
+    static const MorphPreset morphPresets[4];
+    static juce::String morphStateName(float morphValue);
+
+    // Visualisation data for the granular particle circle. The editor copies
+    // this on the message thread; the vector itself is fixed-size after
+    // prepareToPlay, but individual fields are written on the audio thread,
+    // so treat the snapshot as approximate, not sample-accurate.
+    struct VisualGrain
+    {
+        float angle = 0.0f;
+        float radius = 0.0f;
+        float size = 0.5f;
+        float brightness = 0.0f;
+    };
+    std::vector<VisualGrain> getVisualGrains() const { return visualGrains; }
+    float getEnvelopeLevel() const { return envelopeLevel; }
+    float getLfo1Value() const { return lfoValue1; }
+    float getLfo2Value() const { return lfoValue2; }
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameters();
 
@@ -51,6 +82,7 @@ private:
         float gain = 0.0f;
     };
     std::vector<Grain> grains;
+    std::vector<VisualGrain> visualGrains;
 
     std::vector<float> delayBuffer;
     int delayPosition = 0;
@@ -58,6 +90,17 @@ private:
     float smoothedMix = 0.0f;
     float smoothedOutput = 1.0f;
 
+    // Modulation state (audio thread).
+    double lfoPhase1 = 0.0;
+    double lfoPhase2 = 0.0;
+    float lfoRandomHold1 = 0.0f;
+    float lfoRandomHold2 = 0.0f;
+    float lfoValue1 = 0.0f;
+    float lfoValue2 = 0.0f;
+    float randomWalk = 0.0f;
+    float envelopeLevel = 0.0f;
+
     float nextRandom();
+    float lfoWaveform(int wave, double phase, float& randomHold);
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(JzareAudioProcessor)
 };
