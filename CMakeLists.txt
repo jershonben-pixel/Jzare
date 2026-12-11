@@ -26,6 +26,8 @@ juce_add_plugin(Jzare
     COPY_PLUGIN_AFTER_BUILD FALSE
 )
 
+juce_generate_juce_header(Jzare)
+
 target_sources(Jzare PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
