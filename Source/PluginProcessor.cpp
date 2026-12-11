@@ -138,7 +138,7 @@ void JzareAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     if (numSamples <= 0 || numChannels <= 0)
         return;
 
-    auto raw = [&](const char* id) { return *parameters.getRawParameterValue(id); };
+    auto raw = [&](const char* id) { return parameters.getRawParameterValue(id)->load(); };
 
     // --- v1 base values ---
     float grainSizeMs = raw("grainSize");
