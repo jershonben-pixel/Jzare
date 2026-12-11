@@ -19,6 +19,7 @@ jobs:
   publish:
     runs-on: windows-latest
     steps:
+      - uses: actions/checkout@v4
       - name: Download VST3 artifact
         run: gh run download ${{ inputs.run_id }} --name Jzare-Windows-VST3 --dir artifact
         env:
