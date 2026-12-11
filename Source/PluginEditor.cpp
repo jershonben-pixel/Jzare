@@ -21,7 +21,7 @@ GranularCircle::GranularCircle(JzareAudioProcessor& p, juce::AudioProcessorValue
 void GranularCircle::timerCallback()
 {
     const float density = parameters.getRawParameterValue("density") != nullptr
-        ? *parameters.getRawParameterValue("density") : 12.0f;
+        ? parameters.getRawParameterValue("density")->load() : 12.0f;
     const float speedScale = 0.5f + density / 20.0f;
     for (auto& particle : particles)
     {
@@ -117,9 +117,9 @@ void GranularCircle::paint(juce::Graphics& g)
 
     // XY marker: current grain position (X) and density (Y).
     const float position = parameters.getRawParameterValue("position") != nullptr
-        ? *parameters.getRawParameterValue("position") : 35.0f;
+        ? parameters.getRawParameterValue("position")->load() : 35.0f;
     const float density = parameters.getRawParameterValue("density") != nullptr
-        ? *parameters.getRawParameterValue("density") : 12.0f;
+        ? parameters.getRawParameterValue("density")->load() : 12.0f;
     const float markerX = bounds.getX() + (position / 100.0f) * bounds.getWidth();
     const float markerY = bounds.getY() + (1.0f - density / 40.0f) * bounds.getHeight();
     g.setColour(turquoiseDark);
