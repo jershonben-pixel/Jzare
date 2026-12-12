@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Jzare VERSION 2.0.0 LANGUAGES C CXX)
+project(Jzare VERSION 2.0.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,7 +18,7 @@ juce_add_plugin(Jzare
     PLUGIN_CODE Jz01
     FORMATS VST3
     PRODUCT_NAME "Jzare"
-    VERSION 2.0.0
+    VERSION 2.0.1
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
@@ -28,6 +28,14 @@ juce_add_plugin(Jzare
 )
 
 juce_generate_juce_header(Jzare)
+
+# Integrated Jzare logo (turquoise on white), embedded in the binary so the
+# plug-in never needs an external image file at load time.
+juce_add_binary_data(JzareBinaryData
+    HEADER_NAME JzareBinaryData.h
+    NAMESPACE JzareBinaryData
+    SOURCES assets/jzare-logo-turquoise.png
+)
 
 target_sources(Jzare PRIVATE
     Source/PluginProcessor.cpp
@@ -41,6 +49,7 @@ target_compile_definitions(Jzare PRIVATE
 )
 
 target_link_libraries(Jzare PRIVATE
+    JzareBinaryData
     juce::juce_audio_utils
     juce::juce_dsp
 )

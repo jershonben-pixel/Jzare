@@ -39,6 +39,18 @@ It captures incoming audio into a live buffer and rebuilds it from small grains.
 - All v2 parameters are saved and recalled with the plug-in state, like
   the v1 parameters.
 
+## New in Jzare 2.0.1
+
+- **Integrated Jzare logo:** the turquoise Jzare granular logo is embedded
+  in the plug-in and appears when the plug-in loads — a white splash with
+  the logo centred, fading smoothly into the interface over about 1.5
+  seconds. The same logo also sits in the white header band next to the
+  Jzare title. It is drawn on the UI's own white background with its
+  background keyed out to transparency, in the same turquoise palette as
+  the granular circle, so it blends into the interface instead of looking
+  pasted on top.
+- No parameter or control changes from 2.0.0.
+
 ## Build
 
 Requirements: CMake 3.22+, a C++17 compiler, and Windows.
