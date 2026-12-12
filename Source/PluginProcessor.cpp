@@ -35,7 +35,7 @@ JzareAudioProcessor::~JzareAudioProcessor() = default;
 void JzareAudioProcessor::updateTrackProperties(const TrackProperties& properties)
 {
     const juce::ScopedLock lock(trackNameLock);
-    trackName = properties.name;
+    trackName = properties.name.value_or(juce::String());
 }
 
 juce::String JzareAudioProcessor::getTrackName() const
