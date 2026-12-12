@@ -72,6 +72,22 @@ It captures incoming audio into a live buffer and rebuilds it from small grains.
   routings are kept (LFO 1 -> Position, LFO 2 -> Filter).
 - No v1/v2 parameter or control changes; all earlier features are kept.
 
+## New in Jzare 3.1
+
+- **White minimalist redesign:** the whole interface is now one colour —
+  white/off-white everywhere (header, panels, knob areas, menus), with
+  dark grey text and turquoise only in thin lines and small accents:
+  panel outlines, the granular circle, knob arcs and pointers, dividers
+  and selected states. Rounded corners and generous spacing give it a
+  clean, elegant, phone-like minimalism. The logo splash and header logo
+  are unchanged and blend into the white interface.
+- **Track name display:** a small pill in the header shows which track
+  the plug-in is on — "Track: <name>" using the name the host provides,
+  updating if the track is renamed. If the host gives no name, it shows
+  "Track: —".
+- No audio, parameter or control changes from 3.0.0; all earlier
+  features are kept.
+
 ## Build
 
 Requirements: CMake 3.22+, a C++17 compiler, and Windows.
