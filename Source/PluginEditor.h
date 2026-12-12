@@ -55,7 +55,36 @@ private:
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MorphControl)
 };
 
-class JzareAudioProcessorEditor : public juce::AudioProcessorEditor
+// Load splash: the Jzare logo centred on the same white background as the
+// rest of the UI, fading out smoothly into the normal interface. It is a
+// child component added last, so it paints above the controls while it is
+// visible — never a bordered box, never a dark overlay.
+class LogoSplash : public juce::Component
+{
+public:
+    void setLogoImage(juce::Image image) { logoImage = image; }
+    void setSplashAlpha(float alpha) { splashAlpha = alpha; repaint(); }
+    void paint(juce::Graphics& g) override
+    {
+        g.fillAll(juce::Colours::white.withAlpha(splashAlpha));
+        if (logoImage.isValid())
+        {
+            const float size = static_cast<float>(juce::jmin(getWidth(), getHeight())) * 0.52f;
+            const float x = (static_cast<float>(getWidth()) - size) * 0.5f;
+            const float y = (static_cast<float>(getHeight()) - size) * 0.5f;
+            g.drawImage(logoImage, x, y, size, size, 0, 0,
+                        logoImage.getWidth(), logoImage.getHeight(),
+                        true, splashAlpha);
+        }
+    }
+
+private:
+    juce::Image logoImage;
+    float splashAlpha = 1.0f;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LogoSplash)
+};
+
+class JzareAudioProcessorEditor : public juce::AudioProcessorEditor, private juce::Timer
 {
 public:
     JzareAudioProcessorEditor(JzareAudioProcessor&, juce::AudioProcessorValueTreeState&);
@@ -64,8 +93,19 @@ public:
     void resized() override;
 
 private:
+    void timerCallback() override;
+    juce::Image loadLogoImage();
+
     JzareAudioProcessor& processor;
     juce::AudioProcessorValueTreeState& parameters;
+
+    // Integrated logo: turquoise logo with its near-white background keyed
+    // out to transparency, so it blends into the UI instead of looking
+    // pasted on top of it.
+    juce::Image logoImage;
+    LogoSplash logoSplash;
+    float splashAlpha = 1.0f;
+    int splashTickCount = 0;
 
     // v1 rotary controls, kept below the new v2 section.
     std::vector<std::unique_ptr<juce::Slider>> sliders;

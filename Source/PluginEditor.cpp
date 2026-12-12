@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "JzareBinaryData.h"
 
 //==============================================================================
 // GranularCircle
@@ -202,14 +203,20 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     // NOTE: setSize() is deliberately called at the end of this constructor,
     // not here: it triggers resized(), which indexes the v2 controls below,
     // so they must all exist first.
+    // Integrated logo: the turquoise logo lives in the white header band,
+    // drawn by paint() on the UI's own white background — same white as the
+    // granular circle and the splash — with its background keyed out to
+    // transparency, so it never looks pasted on top.
+    logoImage = loadLogoImage();
+
     titleLabel.setText("JZARE", juce::dontSendNotification);
     titleLabel.setFont(juce::Font(42.0f, juce::Font::bold));
-    titleLabel.setColour(juce::Label::textColourId, juce::Colour(0xff8ef0ff));
+    titleLabel.setColour(juce::Label::textColourId, juce::Colour(0xff008a94));
     addAndMakeVisible(titleLabel);
 
-    subtitleLabel.setText("Granular textures for Windows  |  Jzare 2.0", juce::dontSendNotification);
+    subtitleLabel.setText("Granular textures for Windows  |  Jzare 2.0.1", juce::dontSendNotification);
     subtitleLabel.setFont(juce::Font(15.0f));
-    subtitleLabel.setColour(juce::Label::textColourId, juce::Colour(0xffb8c4d6));
+    subtitleLabel.setColour(juce::Label::textColourId, juce::Colour(0xff2f6f76));
     addAndMakeVisible(subtitleLabel);
 
     styleLabel(circleTitleLabel, "Granular Circle  —  drag: X Position, Y Density", 13.0f);
@@ -272,10 +279,58 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     addControl("mix", "Mix");
     addControl("output", "Output");
 
+    // Load splash on top of everything, fading out over ~1.5 seconds.
+    logoSplash.setLogoImage(logoImage);
+    addAndMakeVisible(logoSplash);
+    startTimerHz(30);
+
     setSize(1020, 900);
 }
 
 JzareAudioProcessorEditor::~JzareAudioProcessorEditor() = default;
+
+juce::Image JzareAudioProcessorEditor::loadLogoImage()
+{
+    juce::Image source = juce::ImageFileFormat::loadFrom(
+        JzareBinaryData::jzare_logo_turquoise_png,
+        JzareBinaryData::jzare_logo_turquoise_pngSize);
+    if (! source.isValid())
+        return {};
+
+    // The logo is only ever drawn at 66 px (header) and ~470 px (splash),
+    // so downscale once from 2000 px before keying out the background.
+    juce::Image small = source.rescaled(512, 512, juce::Graphics::highResamplingQuality);
+    juce::Image transparent(juce::Image::ARGB, small.getWidth(), small.getHeight(), true);
+
+    // Key out the near-white background (229, 247, 249): turquoise ink has
+    // a low minimum channel and stays fully opaque, the background becomes
+    // transparent, and anti-aliased edges fade smoothly between the two.
+    for (int y = 0; y < small.getHeight(); ++y)
+    {
+        for (int x = 0; x < small.getWidth(); ++x)
+        {
+            const auto pixel = small.getPixelAt(x, y);
+            const int minChannel = juce::jmin(pixel.getRed(), pixel.getGreen(), pixel.getBlue());
+            const int alpha = juce::jlimit(0, 255, (235 - minChannel) * 255 / 180);
+            transparent.setPixelAt(x, y, juce::Colour(pixel.getRed(), pixel.getGreen(),
+                                                      pixel.getBlue(), static_cast<juce::uint8>(alpha)));
+        }
+    }
+    return transparent;
+}
+
+void JzareAudioProcessorEditor::timerCallback()
+{
+    // 30 Hz x 45 ticks = 1.5 seconds, fading smoothly from 1 to 0.
+    ++splashTickCount;
+    splashAlpha = juce::jmax(0.0f, 1.0f - static_cast<float>(splashTickCount) / 45.0f);
+    logoSplash.setSplashAlpha(splashAlpha);
+    if (splashAlpha <= 0.0f)
+    {
+        stopTimer();
+        logoSplash.setVisible(false);
+    }
+}
 
 void JzareAudioProcessorEditor::styleLabel(juce::Label& label, const juce::String& text, float fontSize)
 {
@@ -330,6 +385,15 @@ void JzareAudioProcessorEditor::addExtraControl(const juce::String& parameterId,
 void JzareAudioProcessorEditor::paint(juce::Graphics& g)
 {
     g.fillAll(juce::Colour(0xff0b1220));
+
+    // White header band, the same white as the granular circle and the
+    // splash: the logo is drawn directly on the UI's own background here,
+    // with no border and no separate image box around it.
+    g.setColour(juce::Colours::white);
+    g.fillRect(0, 0, getWidth(), 78);
+    if (logoImage.isValid())
+        g.drawImage(logoImage, 28.0f, 6.0f, 66.0f, 66.0f, 0, 0,
+                    logoImage.getWidth(), logoImage.getHeight());
     g.setColour(juce::Colour(0x2218d4ff));
     g.fillRoundedRectangle(16, 640, getWidth() - 32, 244, 14.0f);
     g.setColour(juce::Colour(0xff38d6ff));
@@ -340,8 +404,11 @@ void JzareAudioProcessorEditor::paint(juce::Graphics& g)
 
 void JzareAudioProcessorEditor::resized()
 {
-    titleLabel.setBounds(28, 14, 220, 48);
-    subtitleLabel.setBounds(30, 56, 420, 22);
+    logoSplash.setBounds(getLocalBounds());
+
+    // Title sits to the right of the header logo (logo occupies x 28-94).
+    titleLabel.setBounds(104, 14, 220, 48);
+    subtitleLabel.setBounds(106, 56, 420, 22);
 
     // Top row: granular circle (left), Morph + Grain Character (middle),
     // LFO 1 / LFO 2 (right).
