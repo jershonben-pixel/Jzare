@@ -149,6 +149,10 @@ private:
 
     juce::Label titleLabel;
     juce::Label subtitleLabel;
+    // Footer at the bottom of the editor: the Jzare name with a small
+    // credit line next to it, in small grey letters.
+    juce::Label footerNameLabel;
+    juce::Label footerCreditLabel;
     // Small header section showing the host track this instance is on.
     juce::Label trackLabel;
     juce::String lastTrackText;

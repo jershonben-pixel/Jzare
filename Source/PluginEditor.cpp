@@ -407,10 +407,22 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     titleLabel.setColour(juce::Label::textColourId, juce::Colour(0xff008a94));
     addAndMakeVisible(titleLabel);
 
-    subtitleLabel.setText("Granular textures for Windows  |  Jzare 3.1.0", juce::dontSendNotification);
+    subtitleLabel.setText("Granular textures for Windows  |  Jzare 3.2.0", juce::dontSendNotification);
     subtitleLabel.setFont(juce::Font(15.0f));
     subtitleLabel.setColour(juce::Label::textColourId, juce::Colour(0xff6e6e73));
     addAndMakeVisible(subtitleLabel);
+
+    // Footer credit at the bottom, next to the Jzare name, in small
+    // grey letters — same white minimalist style as the rest of the UI.
+    footerNameLabel.setText("JZARE", juce::dontSendNotification);
+    footerNameLabel.setFont(juce::Font(11.0f, juce::Font::bold));
+    footerNameLabel.setColour(juce::Label::textColourId, juce::Colour(0xff008a94));
+    addAndMakeVisible(footerNameLabel);
+    footerCreditLabel.setText("usado para \"principito\" album de Jzare and Hennesey",
+                              juce::dontSendNotification);
+    footerCreditLabel.setFont(juce::Font(11.0f));
+    footerCreditLabel.setColour(juce::Label::textColourId, juce::Colour(0xff6e6e73));
+    addAndMakeVisible(footerCreditLabel);
 
     // Small track section in the header (pill outline drawn in paint()).
     trackLabel.setFont(juce::Font(13.0f));
@@ -522,7 +534,8 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     addAndMakeVisible(logoSplash);
     startTimerHz(30);
 
-    setSize(1020, 1080);
+    // 1080 for the controls plus a 32 px footer strip at the bottom.
+    setSize(1020, 1112);
 }
 
 JzareAudioProcessorEditor::~JzareAudioProcessorEditor()
@@ -688,6 +701,10 @@ void JzareAudioProcessorEditor::paint(juce::Graphics& g)
     panelOutline(16.0f, 640.0f, static_cast<float>(getWidth()) - 32.0f, 160.0f);
     // v1 grains panel, below the v3 section.
     panelOutline(16.0f, 816.0f, static_cast<float>(getWidth()) - 32.0f, 244.0f);
+
+    // Hairline above the footer credit strip at the very bottom.
+    g.setColour(jzareTurquoise.withAlpha(0.45f));
+    g.fillRect(28.0f, 1070.0f, static_cast<float>(getWidth()) - 56.0f, 1.0f);
 }
 
 void JzareAudioProcessorEditor::resized()
@@ -774,4 +791,9 @@ void JzareAudioProcessorEditor::resized()
         sliders[i]->setBounds(x + 14, y + 28, cellWidth - 28, cellHeight - 52);
         labels[i]->setBounds(x, y + 6, cellWidth, 20);
     }
+
+    // Footer strip (y 1071-1112, below the grains panel which ends at
+    // y=1060): Jzare name with the small credit line next to it.
+    footerNameLabel.setBounds(28, 1080, 52, 18);
+    footerCreditLabel.setBounds(84, 1080, 560, 18);
 }
