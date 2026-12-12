@@ -10,6 +10,9 @@ class JzareLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
     JzareLookAndFeel();
+    // Minimalista (default) or Realista (real-hardware look, white/turquoise).
+    void setRealistic(bool shouldBeRealistic);
+    bool isRealistic() const { return realistic; }
     void drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
                           float sliderPosProportional, float rotaryStartAngle,
                           float rotaryEndAngle, juce::Slider& slider) override;
@@ -25,6 +28,19 @@ public:
                            bool isTicked, bool hasSubMenu, const juce::String& text,
                            const juce::String& shortcutKeyText,
                            const juce::Drawable* icon, const juce::Colour* textColour) override;
+    void drawScrollbar(juce::Graphics& g, juce::ScrollBar& scrollbar, int x, int y,
+                       int width, int height, bool isScrollbarVertical, int thumbStartPosition,
+                       int thumbSize, bool isMouseOver, bool isMouseDown) override;
+    void drawButtonBackground(juce::Graphics& g, juce::Button& button,
+                              const juce::Colour& backgroundColour,
+                              bool shouldDrawButtonAsHighlighted,
+                              bool shouldDrawButtonAsDown) override;
+    void drawButtonText(juce::Graphics& g, juce::TextButton& button,
+                        bool shouldDrawButtonAsHighlighted,
+                        bool shouldDrawButtonAsDown) override;
+
+private:
+    bool realistic = false;
 };
 
 // Animated granular particle circle: white background, turquoise lines and
@@ -34,6 +50,7 @@ class GranularCircle : public juce::Component, private juce::Timer
 {
 public:
     GranularCircle(JzareAudioProcessor& p, juce::AudioProcessorValueTreeState& vts);
+    void setRealistic(bool shouldBeRealistic) { realistic = shouldBeRealistic; repaint(); }
     void paint(juce::Graphics& g) override;
     void mouseDown(const juce::MouseEvent& event) override;
     void mouseDrag(const juce::MouseEvent& event) override;
@@ -46,6 +63,7 @@ private:
     JzareAudioProcessor& processor;
     juce::AudioProcessorValueTreeState& parameters;
     juce::Random random;
+    bool realistic = false;
 
     struct Particle
     {
@@ -109,11 +127,17 @@ private:
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LogoSplash)
 };
 
-class JzareAudioProcessorEditor : public juce::AudioProcessorEditor, private juce::Timer
+// All controls live in this fixed-design-size content component
+// (1020 x 1112). The editor below puts it inside a scrollable viewport,
+// so on a laptop screen nothing is cut off: a white/turquoise scroll bar
+// and the mouse wheel reach every option.
+class JzareEditorContent : public juce::Component, private juce::Timer
 {
 public:
-    JzareAudioProcessorEditor(JzareAudioProcessor&, juce::AudioProcessorValueTreeState&);
-    ~JzareAudioProcessorEditor() override;
+    JzareEditorContent(JzareAudioProcessor&, juce::AudioProcessorValueTreeState&);
+    ~JzareEditorContent() override = default;
+    void setRealisticStyle(bool shouldBeRealistic);
+    bool isRealisticStyle() const { return realisticStyle; }
     void paint(juce::Graphics&) override;
     void resized() override;
 
@@ -122,7 +146,7 @@ private:
     juce::Image loadLogoImage();
     void updateTrackLabel();
 
-    JzareLookAndFeel lookAndFeel;
+    bool realisticStyle = false;
     JzareAudioProcessor& processor;
     juce::AudioProcessorValueTreeState& parameters;
 
@@ -190,5 +214,30 @@ private:
     void addExtraControl(const juce::String& parameterId, const juce::String& labelText);
     void styleRotary(juce::Slider& slider);
     void styleLabel(juce::Label& label, const juce::String& text, float fontSize = 13.0f);
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(JzareEditorContent)
+};
+
+// Resizable editor shell: a fixed top bar with the Minimalista/Realista
+// switch (always visible, even while scrolled) and a scrollable viewport
+// holding the content above.
+class JzareAudioProcessorEditor : public juce::AudioProcessorEditor, private juce::Timer
+{
+public:
+    JzareAudioProcessorEditor(JzareAudioProcessor&, juce::AudioProcessorValueTreeState&);
+    ~JzareAudioProcessorEditor() override;
+    void paint(juce::Graphics&) override;
+    void resized() override;
+
+private:
+    void timerCallback() override;
+    void applyStyle(bool shouldBeRealistic);
+
+    JzareLookAndFeel lookAndFeel;
+    juce::AudioProcessorValueTreeState& parameters;
+    JzareEditorContent content;
+    juce::Viewport viewport;
+    juce::Label styleLabel;
+    juce::TextButton styleButton;
+    bool realisticStyle = false;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(JzareAudioProcessorEditor)
 };

@@ -106,6 +106,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout JzareAudioProcessor::createP
         juce::StringArray{ "Position", "Grain Size", "Density", "Pitch", "Filter", "Mix" }, 0);
     addChoiceItems("lfo2Dest", "LFO 2 Destination",
         juce::StringArray{ "Position", "Grain Size", "Density", "Pitch", "Filter", "Mix" }, 4);
+    // v3.3 interface style: 0 Minimalista, 1 Realista. Saved with the
+    // plug-in state; does not affect the audio.
+    addChoiceItems("uiStyle", "Interface Style",
+        juce::StringArray{ "Minimalista", "Realista" }, 0);
     return {params.begin(), params.end()};
 }
 

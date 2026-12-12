@@ -14,6 +14,7 @@ namespace
     const juce::Colour jzareGrey(0xff6e6e73);       // secondary text
     const juce::Colour jzareLine(0xffd9dee2);       // hairline grey
     const juce::Colour jzarePaper(0xfffdfefe);      // editor background
+    juce::Colour jzareTurquoiseLight() { return juce::Colour(0xff4dd8e0); }
 }
 
 JzareLookAndFeel::JzareLookAndFeel()
@@ -56,6 +57,105 @@ JzareLookAndFeel::JzareLookAndFeel()
     setColour(juce::CaretComponent::caretColourId, jzareTurquoiseDark);
 }
 
+void JzareLookAndFeel::setRealistic(bool shouldBeRealistic)
+{
+    realistic = shouldBeRealistic;
+    setColour(juce::ComboBox::backgroundColourId,
+              realistic ? juce::Colour(0xffeef4f5) : juce::Colours::white);
+    setColour(juce::Slider::textBoxBackgroundColourId,
+              realistic ? juce::Colour(0xffe8f1f2) : juce::Colours::white);
+    setColour(juce::PopupMenu::backgroundColourId,
+              realistic ? juce::Colour(0xfff2f7f7) : juce::Colours::white);
+}
+
+void JzareLookAndFeel::drawScrollbar(juce::Graphics& g, juce::ScrollBar&,
+                                     int x, int y, int width, int height,
+                                     bool isScrollbarVertical, int thumbStartPosition,
+                                     int thumbSize, bool isMouseOver, bool isMouseDown)
+{
+    auto track = juce::Rectangle<float>(static_cast<float>(x), static_cast<float>(y),
+                                        static_cast<float>(width), static_cast<float>(height));
+    // Inset white track with a hairline turquoise edge.
+    g.setColour(realistic ? juce::Colour(0xffdfe9ea) : juce::Colour(0xfff2f6f7));
+    g.fillRoundedRectangle(track.reduced(1.0f), 6.0f);
+    g.setColour(jzareTurquoise.withAlpha(0.35f));
+    g.drawRoundedRectangle(track.reduced(1.0f), 6.0f, 1.0f);
+
+    auto thumb = isScrollbarVertical
+        ? juce::Rectangle<float>(track.getX() + 2.0f, static_cast<float>(thumbStartPosition),
+                                 track.getWidth() - 4.0f, static_cast<float>(thumbSize))
+        : juce::Rectangle<float>(static_cast<float>(thumbStartPosition), track.getY() + 2.0f,
+                                 static_cast<float>(thumbSize), track.getHeight() - 4.0f);
+    if (realistic)
+    {
+        // Machined turquoise thumb: gradient, bevel and grip lines.
+        juce::ColourGradient grad(jzareTurquoiseLight(), thumb.getX(), thumb.getY(),
+                                  jzareTurquoiseDark, thumb.getRight(), thumb.getBottom(), false);
+        g.setGradientFill(grad);
+        g.fillRoundedRectangle(thumb, 5.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.55f));
+        g.drawRoundedRectangle(thumb.reduced(0.5f), 5.0f, 1.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.7f));
+        for (int i = -1; i <= 1; ++i)
+        {
+            if (isScrollbarVertical)
+                g.drawLine(thumb.getX() + 3.0f, thumb.getCentreY() + static_cast<float>(i * 4),
+                           thumb.getRight() - 3.0f, thumb.getCentreY() + static_cast<float>(i * 4), 1.2f);
+            else
+                g.drawLine(thumb.getCentreX() + static_cast<float>(i * 4), thumb.getY() + 3.0f,
+                           thumb.getCentreX() + static_cast<float>(i * 4), thumb.getBottom() - 3.0f, 1.2f);
+        }
+    }
+    else
+    {
+        g.setColour(jzareTurquoise.withAlpha(isMouseDown ? 0.95f : (isMouseOver ? 0.8f : 0.6f)));
+        g.fillRoundedRectangle(thumb, 5.0f);
+    }
+}
+
+void JzareLookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
+                                            const juce::Colour&,
+                                            bool shouldDrawButtonAsHighlighted,
+                                            bool shouldDrawButtonAsDown)
+{
+    auto bounds = button.getLocalBounds().toFloat().reduced(1.0f);
+    if (realistic)
+    {
+        // Physical white/turquoise push button: shadow, gradient, bevel.
+        g.setColour(juce::Colours::black.withAlpha(0.18f));
+        g.fillRoundedRectangle(bounds.translated(0.0f, 2.0f), 8.0f);
+        juce::ColourGradient grad(juce::Colours::white, bounds.getX(), bounds.getY(),
+                                  juce::Colour(0xffd7e8ea), bounds.getX(), bounds.getBottom(), false);
+        if (shouldDrawButtonAsDown)
+            grad = juce::ColourGradient(juce::Colour(0xffcfe6e8), bounds.getX(), bounds.getY(),
+                                        juce::Colours::white, bounds.getX(), bounds.getBottom(), false);
+        g.setGradientFill(grad);
+        g.fillRoundedRectangle(bounds, 8.0f);
+        g.setColour(jzareTurquoiseDark.withAlpha(0.8f));
+        g.drawRoundedRectangle(bounds, 8.0f, 1.4f);
+        g.setColour(juce::Colours::white.withAlpha(0.8f));
+        g.drawRoundedRectangle(bounds.reduced(1.5f), 7.0f, 1.0f);
+    }
+    else
+    {
+        g.setColour(shouldDrawButtonAsDown ? jzareTurquoise.withAlpha(0.18f)
+                    : shouldDrawButtonAsHighlighted ? jzareTurquoise.withAlpha(0.08f)
+                                                   : juce::Colours::white);
+        g.fillRoundedRectangle(bounds, 8.0f);
+        g.setColour(jzareTurquoise.withAlpha(0.65f));
+        g.drawRoundedRectangle(bounds, 8.0f, 1.2f);
+    }
+}
+
+void JzareLookAndFeel::drawButtonText(juce::Graphics& g, juce::TextButton& button,
+                                      bool, bool)
+{
+    g.setColour(jzareTurquoiseDark);
+    g.setFont(juce::Font(13.5f, juce::Font::bold));
+    g.drawText(button.getButtonText(), button.getLocalBounds(),
+               juce::Justification::centred);
+}
+
 void JzareLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
                                         float sliderPosProportional, float rotaryStartAngle,
                                         float rotaryEndAngle, juce::Slider&)
@@ -65,6 +165,61 @@ void JzareLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wid
     const auto centre = bounds.getCentre();
     const float radius = juce::jmin(bounds.getWidth(), bounds.getHeight()) * 0.5f - 5.0f;
     const float angle = rotaryStartAngle + sliderPosProportional * (rotaryEndAngle - rotaryStartAngle);
+
+    if (realistic)
+    {
+        // Real hardware knob in white/turquoise: tick ring, drop shadow,
+        // machined gradient cap with bevel, chunky pointer, centre cap.
+        g.setColour(jzareGrey.withAlpha(0.75f));
+        for (int i = 0; i <= 10; ++i)
+        {
+            const float a = rotaryStartAngle
+                + (rotaryEndAngle - rotaryStartAngle) * static_cast<float>(i) / 10.0f;
+            const auto p1 = centre.getPointOnCircumference(radius + 3.5f, a);
+            const auto p2 = centre.getPointOnCircumference(radius + (i % 5 == 0 ? 7.5f : 6.0f), a);
+            g.drawLine(p1.x, p1.y, p2.x, p2.y, i % 5 == 0 ? 1.6f : 1.0f);
+        }
+        g.setColour(juce::Colours::black.withAlpha(0.22f));
+        g.fillEllipse(centre.x - radius, centre.y - radius + 3.0f, radius * 2.0f, radius * 2.0f);
+        juce::ColourGradient cap(juce::Colours::white, centre.x - radius, centre.y - radius,
+                                 juce::Colour(0xffc9dde0), centre.x + radius, centre.y + radius, false);
+        g.setGradientFill(cap);
+        g.fillEllipse(centre.x - radius, centre.y - radius, radius * 2.0f, radius * 2.0f);
+        g.setColour(jzareTurquoiseDark.withAlpha(0.55f));
+        g.drawEllipse(centre.x - radius, centre.y - radius, radius * 2.0f, radius * 2.0f, 1.4f);
+        g.setColour(juce::Colours::white.withAlpha(0.85f));
+        g.drawEllipse(centre.x - radius + 2.0f, centre.y - radius + 2.0f,
+                      (radius - 2.0f) * 2.0f, (radius - 2.0f) * 2.0f, 1.0f);
+        // Knurling hints around the rim.
+        g.setColour(jzareTurquoiseDark.withAlpha(0.28f));
+        for (int i = 0; i < 36; ++i)
+        {
+            const float a = static_cast<float>(i) * juce::MathConstants<float>::twoPi / 36.0f;
+            const auto p1 = centre.getPointOnCircumference(radius - 1.5f, a);
+            const auto p2 = centre.getPointOnCircumference(radius - 4.5f, a);
+            g.drawLine(p1.x, p1.y, p2.x, p2.y, 1.0f);
+        }
+        juce::Path arc;
+        arc.addCentredArc(centre.x, centre.y, radius + 1.5f, radius + 1.5f, 0.0f,
+                          rotaryStartAngle, angle, true);
+        g.setColour(jzareTurquoise);
+        g.strokePath(arc, juce::PathStrokeType(3.0f, juce::PathStrokeType::curved,
+                                               juce::PathStrokeType::rounded));
+        const auto pointerEnd = centre.getPointOnCircumference(radius - 4.0f, angle);
+        const auto pointerStart = centre.getPointOnCircumference(radius * 0.38f, angle);
+        g.setColour(jzareTurquoiseDark);
+        g.drawLine(pointerStart.x, pointerStart.y, pointerEnd.x, pointerEnd.y, 3.2f);
+        juce::ColourGradient centreCap(juce::Colours::white, centre.x - 6.0f, centre.y - 6.0f,
+                                       juce::Colour(0xffbcd6d9), centre.x + 6.0f, centre.y + 6.0f, false);
+        g.setGradientFill(centreCap);
+        g.fillEllipse(centre.x - 6.0f, centre.y - 6.0f, 12.0f, 12.0f);
+        g.setColour(jzareTurquoiseDark.withAlpha(0.6f));
+        g.drawEllipse(centre.x - 6.0f, centre.y - 6.0f, 12.0f, 12.0f, 1.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.75f));
+        g.fillEllipse(centre.x - radius * 0.55f, centre.y - radius * 0.72f,
+                      radius * 0.55f, radius * 0.28f);
+        return;
+    }
 
     // White knob face with a hairline grey edge — no filled colour.
     g.setColour(juce::Colours::white);
@@ -93,10 +248,27 @@ void JzareLookAndFeel::drawComboBox(juce::Graphics& g, int width, int height, bo
     const auto bounds = juce::Rectangle<float>(0.5f, 0.5f,
                                                static_cast<float>(width) - 1.0f,
                                                static_cast<float>(height) - 1.0f);
-    g.setColour(box.findColour(juce::ComboBox::backgroundColourId));
-    g.fillRoundedRectangle(bounds, 8.0f);
-    g.setColour(box.findColour(juce::ComboBox::outlineColourId));
-    g.drawRoundedRectangle(bounds, 8.0f, 1.0f);
+    if (realistic)
+    {
+        g.setColour(juce::Colours::black.withAlpha(0.16f));
+        g.fillRoundedRectangle(bounds.translated(0.0f, 1.5f), 8.0f);
+        juce::ColourGradient grad(juce::Colours::white, bounds.getX(), bounds.getY(),
+                                  juce::Colour(0xffd9e8ea), bounds.getX(), bounds.getBottom(), false);
+        g.setGradientFill(grad);
+        g.fillRoundedRectangle(bounds, 8.0f);
+        g.setColour(jzareTurquoiseDark.withAlpha(0.65f));
+        g.drawRoundedRectangle(bounds, 8.0f, 1.2f);
+        g.setColour(juce::Colours::white.withAlpha(0.8f));
+        g.drawLine(bounds.getX() + 6.0f, bounds.getY() + 1.5f,
+                   bounds.getRight() - 6.0f, bounds.getY() + 1.5f, 1.0f);
+    }
+    else
+    {
+        g.setColour(box.findColour(juce::ComboBox::backgroundColourId));
+        g.fillRoundedRectangle(bounds, 8.0f);
+        g.setColour(box.findColour(juce::ComboBox::outlineColourId));
+        g.drawRoundedRectangle(bounds, 8.0f, 1.0f);
+    }
 
     // Small turquoise chevron, drawn as two thin lines.
     const float cx = static_cast<float>(buttonX) + static_cast<float>(buttonW) * 0.5f;
@@ -113,6 +285,39 @@ void JzareLookAndFeel::drawComboBox(juce::Graphics& g, int width, int height, bo
 void JzareLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
                                         bool, bool)
 {
+    if (realistic)
+    {
+        // Physical slide switch: inset track, gradient thumb, LED dot.
+        const auto track = juce::Rectangle<float>(2.0f, (static_cast<float>(button.getHeight()) - 20.0f) * 0.5f,
+                                                  38.0f, 20.0f);
+        g.setColour(juce::Colour(0xffc7d8db));
+        g.fillRoundedRectangle(track, 10.0f);
+        g.setColour(jzareTurquoiseDark.withAlpha(0.6f));
+        g.drawRoundedRectangle(track, 10.0f, 1.2f);
+        const float thumbX = button.getToggleState() ? track.getRight() - 18.0f : track.getX() + 2.0f;
+        g.setColour(juce::Colours::black.withAlpha(0.2f));
+        g.fillEllipse(thumbX, track.getY() + 3.5f, 16.0f, 16.0f);
+        juce::ColourGradient thumb(juce::Colours::white, thumbX, track.getY(),
+                                   juce::Colour(0xffc2dadd), thumbX + 16.0f, track.getBottom(), false);
+        g.setGradientFill(thumb);
+        g.fillEllipse(thumbX, track.getY() + 2.0f, 16.0f, 16.0f);
+        g.setColour(jzareTurquoiseDark.withAlpha(0.7f));
+        g.drawEllipse(thumbX, track.getY() + 2.0f, 16.0f, 16.0f, 1.0f);
+        if (button.getToggleState())
+        {
+            g.setColour(jzareTurquoise);
+            g.fillEllipse(track.getX() + 6.0f, track.getCentreY() - 2.5f, 5.0f, 5.0f);
+        }
+        g.setColour(button.findColour(juce::ToggleButton::textColourId));
+        g.setFont(juce::Font(13.0f, juce::Font::bold));
+        g.drawText(button.getButtonText(),
+                   juce::Rectangle<float>(track.getRight() + 7.0f, 0.0f,
+                                          static_cast<float>(button.getWidth()) - track.getRight() - 7.0f,
+                                          static_cast<float>(button.getHeight())),
+                   juce::Justification::centredLeft);
+        return;
+    }
+
     const float boxSize = 18.0f;
     const auto box = juce::Rectangle<float>(2.0f, (static_cast<float>(button.getHeight()) - boxSize) * 0.5f,
                                             boxSize, boxSize);
@@ -257,10 +462,27 @@ void GranularCircle::paint(juce::Graphics& g)
     const juce::Colour turquoiseLight(0xff4dd8e0);
     const juce::Colour turquoiseDark(0xff008a94);
 
-    // White background, Jzare turquoise identity.
-    g.fillAll(juce::Colours::white);
-    g.setColour(turquoise);
-    g.drawRoundedRectangle(bounds.reduced(1.0f), 14.0f, 1.2f);
+    // White background, Jzare turquoise identity. Realistic mode adds an
+    // inset glass bezel with shadow and gradient, like a real display.
+    if (realistic)
+    {
+        g.setColour(juce::Colours::black.withAlpha(0.2f));
+        g.fillRoundedRectangle(bounds.reduced(1.0f).translated(0.0f, 3.0f), 14.0f);
+        juce::ColourGradient glass(juce::Colours::white, bounds.getX(), bounds.getY(),
+                                   juce::Colour(0xffdcecee), bounds.getX(), bounds.getBottom(), false);
+        g.setGradientFill(glass);
+        g.fillRoundedRectangle(bounds.reduced(1.0f), 14.0f);
+        g.setColour(turquoiseDark.withAlpha(0.75f));
+        g.drawRoundedRectangle(bounds.reduced(1.0f), 14.0f, 2.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.65f));
+        g.drawRoundedRectangle(bounds.reduced(4.0f), 11.0f, 1.0f);
+    }
+    else
+    {
+        g.fillAll(juce::Colours::white);
+        g.setColour(turquoise);
+        g.drawRoundedRectangle(bounds.reduced(1.0f), 14.0f, 1.2f);
+    }
 
     const auto centre = bounds.getCentre();
     const float radius = juce::jmin(bounds.getWidth(), bounds.getHeight()) * 0.5f - 14.0f;
@@ -289,6 +511,12 @@ void GranularCircle::paint(juce::Graphics& g)
         const float r = radius * juce::jlimit(0.0f, 1.0f, grain.radius);
         const float x = centre.x + std::cos(grain.angle) * r;
         const float y = centre.y + std::sin(grain.angle) * r;
+        if (realistic)
+        {
+            g.setColour(turquoise.withAlpha(grain.brightness * 0.35f));
+            g.fillEllipse(x - 8.0f * grain.size, y - 8.0f * grain.size,
+                          16.0f * grain.size, 16.0f * grain.size);
+        }
         g.setColour(turquoiseDark.withAlpha(grain.brightness));
         g.fillEllipse(x - 4.0f * grain.size, y - 4.0f * grain.size,
                       8.0f * grain.size, 8.0f * grain.size);
@@ -388,8 +616,8 @@ void MorphControl::resized()
 // Editor
 //==============================================================================
 
-JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juce::AudioProcessorValueTreeState& vts)
-    : AudioProcessorEditor(&p), processor(p), parameters(vts),
+JzareEditorContent::JzareEditorContent(JzareAudioProcessor& p, juce::AudioProcessorValueTreeState& vts)
+    : processor(p), parameters(vts),
       granularCircle(p, vts), morphControl(vts)
 {
     // NOTE: setSize() is deliberately called at the end of this constructor,
@@ -399,7 +627,6 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     // drawn by paint() on the UI's own white background — same white as the
     // granular circle and the splash — with its background keyed out to
     // transparency, so it never looks pasted on top.
-    setLookAndFeel(&lookAndFeel);
     logoImage = loadLogoImage();
 
     titleLabel.setText("JZARE", juce::dontSendNotification);
@@ -407,7 +634,7 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     titleLabel.setColour(juce::Label::textColourId, juce::Colour(0xff008a94));
     addAndMakeVisible(titleLabel);
 
-    subtitleLabel.setText("Granular textures for Windows  |  Jzare 3.2.0", juce::dontSendNotification);
+    subtitleLabel.setText("Granular textures for Windows  |  Jzare 3.3.0", juce::dontSendNotification);
     subtitleLabel.setFont(juce::Font(15.0f));
     subtitleLabel.setColour(juce::Label::textColourId, juce::Colour(0xff6e6e73));
     addAndMakeVisible(subtitleLabel);
@@ -538,12 +765,16 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     setSize(1020, 1112);
 }
 
-JzareAudioProcessorEditor::~JzareAudioProcessorEditor()
+void JzareEditorContent::setRealisticStyle(bool shouldBeRealistic)
 {
-    setLookAndFeel(nullptr);
+    realisticStyle = shouldBeRealistic;
+    granularCircle.setRealistic(shouldBeRealistic);
+    repaint();
+    for (auto* child : getChildren())
+        child->repaint();
 }
 
-void JzareAudioProcessorEditor::updateTrackLabel()
+void JzareEditorContent::updateTrackLabel()
 {
     const auto name = processor.getTrackName().trim();
     const auto text = name.isEmpty() ? juce::String::fromUTF8("Track: —")
@@ -555,7 +786,7 @@ void JzareAudioProcessorEditor::updateTrackLabel()
     }
 }
 
-juce::Image JzareAudioProcessorEditor::loadLogoImage()
+juce::Image JzareEditorContent::loadLogoImage()
 {
     int logoSize = 0;
     const void* logoData = JzareBinaryData::getNamedResource("jzare-logo-turquoise.png", logoSize);
@@ -587,12 +818,12 @@ juce::Image JzareAudioProcessorEditor::loadLogoImage()
     return transparent;
 }
 
-void JzareAudioProcessorEditor::applyPreset(int index)
+void JzareEditorContent::applyPreset(int index)
 {
     applyJzarePreset(parameters, index);
 }
 
-void JzareAudioProcessorEditor::timerCallback()
+void JzareEditorContent::timerCallback()
 {
     if (logoSplash.isVisible())
     {
@@ -610,14 +841,14 @@ void JzareAudioProcessorEditor::timerCallback()
     updateTrackLabel();
 }
 
-void JzareAudioProcessorEditor::styleLabel(juce::Label& label, const juce::String& text, float fontSize)
+void JzareEditorContent::styleLabel(juce::Label& label, const juce::String& text, float fontSize)
 {
     label.setText(text, juce::dontSendNotification);
     label.setFont(juce::Font(fontSize, juce::Font::bold));
     label.setColour(juce::Label::textColourId, juce::Colour(0xff1c1c1e));
 }
 
-void JzareAudioProcessorEditor::styleRotary(juce::Slider& slider)
+void JzareEditorContent::styleRotary(juce::Slider& slider)
 {
     slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 70, 20);
@@ -630,7 +861,7 @@ void JzareAudioProcessorEditor::styleRotary(juce::Slider& slider)
     slider.setColour(juce::Slider::textBoxTextColourId, juce::Colour(0xff1c1c1e));
 }
 
-void JzareAudioProcessorEditor::addControl(const juce::String& parameterId, const juce::String& labelText)
+void JzareEditorContent::addControl(const juce::String& parameterId, const juce::String& labelText)
 {
     auto slider = std::make_unique<juce::Slider>();
     styleRotary(*slider);
@@ -647,7 +878,7 @@ void JzareAudioProcessorEditor::addControl(const juce::String& parameterId, cons
     labels.push_back(std::move(label));
 }
 
-void JzareAudioProcessorEditor::addExtraControl(const juce::String& parameterId, const juce::String& labelText)
+void JzareEditorContent::addExtraControl(const juce::String& parameterId, const juce::String& labelText)
 {
     auto slider = std::make_unique<juce::Slider>();
     styleRotary(*slider);
@@ -664,50 +895,167 @@ void JzareAudioProcessorEditor::addExtraControl(const juce::String& parameterId,
     extraLabels.push_back(std::move(label));
 }
 
-void JzareAudioProcessorEditor::paint(juce::Graphics& g)
+void JzareEditorContent::paint(juce::Graphics& g)
 {
-    // Jzare 3.1: one colour everywhere — white/off-white background, dark
-    // text, turquoise only as thin lines and small accents, like the
-    // granular circle. No dark panels, no filled colour blocks.
-    g.fillAll(jzarePaper);
+    const float width = static_cast<float>(getWidth());
+    const float height = static_cast<float>(getHeight());
 
-    // Header: logo drawn directly on the white background, no box around
-    // it, with a hairline turquoise divider underneath.
+    auto drawScrew = [&g](float cx, float cy) {
+        g.setColour(juce::Colours::black.withAlpha(0.18f));
+        g.fillEllipse(cx - 6.0f, cy - 5.0f, 12.0f, 12.0f);
+        juce::ColourGradient head(juce::Colours::white, cx - 6.0f, cy - 6.0f,
+                                  juce::Colour(0xffa9c4c8), cx + 6.0f, cy + 6.0f, false);
+        g.setGradientFill(head);
+        g.fillEllipse(cx - 6.0f, cy - 6.0f, 12.0f, 12.0f);
+        g.setColour(jzareTurquoiseDark.withAlpha(0.65f));
+        g.drawEllipse(cx - 6.0f, cy - 6.0f, 12.0f, 12.0f, 1.0f);
+        g.setColour(juce::Colour(0xff5d7d82));
+        g.drawLine(cx - 4.0f, cy, cx + 4.0f, cy, 1.6f);
+        g.drawLine(cx, cy - 4.0f, cx, cy + 4.0f, 1.6f);
+    };
+
+    if (realisticStyle)
+    {
+        // Real hardware front panel in white/turquoise: brushed gradient,
+        // bevelled frame, corner screws, raised section plates.
+        juce::ColourGradient panel(juce::Colour(0xfff7fbfb), 0.0f, 0.0f,
+                                   juce::Colour(0xffd9e7e9), 0.0f, height, false);
+        g.setGradientFill(panel);
+        g.fillAll();
+        g.setColour(juce::Colours::white.withAlpha(0.35f));
+        for (float y = 0.0f; y < height; y += 4.0f)
+            g.drawLine(0.0f, y, width, y, 1.0f);
+        g.setColour(jzareTurquoiseDark.withAlpha(0.7f));
+        g.drawRoundedRectangle(4.0f, 4.0f, width - 8.0f, height - 8.0f, 18.0f, 2.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.85f));
+        g.drawRoundedRectangle(7.0f, 7.0f, width - 14.0f, height - 14.0f, 15.0f, 1.0f);
+        drawScrew(width - 22.0f, 22.0f);
+        drawScrew(width - 22.0f, height - 22.0f);
+        // Header plate.
+        g.setColour(juce::Colours::black.withAlpha(0.14f));
+        g.fillRoundedRectangle(16.0f, 14.0f, width - 32.0f, 68.0f, 14.0f);
+        juce::ColourGradient header(juce::Colours::white, 16.0f, 10.0f,
+                                    juce::Colour(0xffd3e5e7), 16.0f, 78.0f, false);
+        g.setGradientFill(header);
+        g.fillRoundedRectangle(16.0f, 10.0f, width - 32.0f, 68.0f, 14.0f);
+        g.setColour(jzareTurquoiseDark.withAlpha(0.55f));
+        g.drawRoundedRectangle(16.0f, 10.0f, width - 32.0f, 68.0f, 14.0f, 1.4f);
+    }
+    else
+    {
+        // One colour everywhere: white/off-white, turquoise thin lines.
+        g.fillAll(jzarePaper);
+    }
+
+    // Header logo on the panel background, hairline divider underneath.
     if (logoImage.isValid())
         g.drawImage(logoImage, 28.0f, 6.0f, 66.0f, 66.0f, 0, 0,
                     logoImage.getWidth(), logoImage.getHeight());
     g.setColour(jzareTurquoise.withAlpha(0.45f));
-    g.fillRect(28.0f, 78.0f, static_cast<float>(getWidth()) - 56.0f, 1.0f);
+    g.fillRect(28.0f, 78.0f, width - 56.0f, 1.0f);
 
-    // Track pill in the header: white fill, thin turquoise outline.
+    // Header level meter: thin line in Minimalista, LED segments with a
+    // bezel in Realista. Shows the input envelope in real time.
+    {
+        const auto meter = juce::Rectangle<float>(360.0f, 24.0f, 300.0f, 18.0f);
+        const float level = juce::jlimit(0.0f, 1.0f, processor.getEnvelopeLevel());
+        g.setColour(jzareGrey);
+        g.setFont(juce::Font(10.0f, juce::Font::bold));
+        g.drawText("LEVEL", meter.getX(), meter.getY() - 12.0f, 60.0f, 12.0f,
+                   juce::Justification::left);
+        if (realisticStyle)
+        {
+            g.setColour(juce::Colour(0xff20363a));
+            g.fillRoundedRectangle(meter, 5.0f);
+            g.setColour(jzareTurquoiseDark.withAlpha(0.8f));
+            g.drawRoundedRectangle(meter, 5.0f, 1.2f);
+            const int segments = 24;
+            const int lit = static_cast<int>(level * static_cast<float>(segments) + 0.5f);
+            for (int i = 0; i < segments; ++i)
+            {
+                const float segW = (meter.getWidth() - 8.0f) / static_cast<float>(segments);
+                auto seg = juce::Rectangle<float>(meter.getX() + 4.0f + segW * static_cast<float>(i),
+                                                  meter.getY() + 4.0f, segW - 2.0f,
+                                                  meter.getHeight() - 8.0f);
+                g.setColour(i < lit ? (i > segments - 4 ? juce::Colour(0xffff5a4e) : jzareTurquoise)
+                                    : juce::Colours::white.withAlpha(0.14f));
+                g.fillRoundedRectangle(seg, 2.0f);
+            }
+        }
+        else
+        {
+            g.setColour(juce::Colours::white);
+            g.fillRoundedRectangle(meter, 9.0f);
+            g.setColour(jzareTurquoise.withAlpha(0.5f));
+            g.drawRoundedRectangle(meter, 9.0f, 1.0f);
+            if (level > 0.01f)
+            {
+                g.setColour(jzareTurquoise);
+                g.fillRoundedRectangle(meter.reduced(2.0f).withWidth((meter.getWidth() - 4.0f) * level),
+                                       7.0f);
+            }
+        }
+    }
+
+    // Track pill in the header: white fill, thin turquoise outline
+    // (gradient + bevel in Realista).
     const auto trackPill = juce::Rectangle<float>(682.0f, 22.0f, 310.0f, 34.0f);
-    g.setColour(juce::Colours::white);
-    g.fillRoundedRectangle(trackPill, 17.0f);
+    if (realisticStyle)
+    {
+        g.setColour(juce::Colours::black.withAlpha(0.16f));
+        g.fillRoundedRectangle(trackPill.translated(0.0f, 2.0f), 17.0f);
+        juce::ColourGradient pill(juce::Colours::white, trackPill.getX(), trackPill.getY(),
+                                  juce::Colour(0xffd7e8ea), trackPill.getX(), trackPill.getBottom(), false);
+        g.setGradientFill(pill);
+        g.fillRoundedRectangle(trackPill, 17.0f);
+    }
+    else
+    {
+        g.setColour(juce::Colours::white);
+        g.fillRoundedRectangle(trackPill, 17.0f);
+    }
     g.setColour(jzareTurquoise.withAlpha(0.55f));
     g.drawRoundedRectangle(trackPill, 17.0f, 1.2f);
     g.setColour(jzareTurquoise);
     g.fillEllipse(trackPill.getX() + 14.0f, trackPill.getCentreY() - 3.0f, 6.0f, 6.0f);
 
-    // Panels are outlines only: a thin turquoise line on white.
-    auto panelOutline = [&g](float x, float y, float w, float h) {
-        g.setColour(juce::Colours::white);
-        g.fillRoundedRectangle(x, y, w, h, 16.0f);
-        g.setColour(jzareTurquoise.withAlpha(0.45f));
-        g.drawRoundedRectangle(x, y, w, h, 16.0f, 1.2f);
+    // Section panels: outline only in Minimalista; raised plates with
+    // shadow, gradient, bevel and screws in Realista.
+    auto panelOutline = [&](float x, float y, float w, float h) {
+        if (realisticStyle)
+        {
+            g.setColour(juce::Colours::black.withAlpha(0.15f));
+            g.fillRoundedRectangle(x, y + 3.0f, w, h, 16.0f);
+            juce::ColourGradient plate(juce::Colours::white, x, y,
+                                       juce::Colour(0xffddebec), x, y + h, false);
+            g.setGradientFill(plate);
+            g.fillRoundedRectangle(x, y, w, h, 16.0f);
+            g.setColour(jzareTurquoiseDark.withAlpha(0.55f));
+            g.drawRoundedRectangle(x, y, w, h, 16.0f, 1.4f);
+            g.setColour(juce::Colours::white.withAlpha(0.85f));
+            g.drawRoundedRectangle(x + 2.0f, y + 2.0f, w - 4.0f, h - 4.0f, 14.0f, 1.0f);
+            drawScrew(x + w - 16.0f, y + 16.0f);
+            drawScrew(x + 16.0f, y + h - 16.0f);
+            drawScrew(x + w - 16.0f, y + h - 16.0f);
+        }
+        else
+        {
+            g.setColour(juce::Colours::white);
+            g.fillRoundedRectangle(x, y, w, h, 16.0f);
+            g.setColour(jzareTurquoise.withAlpha(0.45f));
+            g.drawRoundedRectangle(x, y, w, h, 16.0f, 1.2f);
+        }
     };
-    // LFO panel (right column).
-    panelOutline(700.0f, 80.0f, 292.0f, 506.0f);
-    // v3 panel: presets, key/scale, time stretch, modulation matrix.
-    panelOutline(16.0f, 640.0f, static_cast<float>(getWidth()) - 32.0f, 160.0f);
-    // v1 grains panel, below the v3 section.
-    panelOutline(16.0f, 816.0f, static_cast<float>(getWidth()) - 32.0f, 244.0f);
+    panelOutline(700.0f, 80.0f, 292.0f, 506.0f);              // LFO panel
+    panelOutline(16.0f, 640.0f, width - 32.0f, 160.0f);      // v3 panel
+    panelOutline(16.0f, 816.0f, width - 32.0f, 244.0f);      // grains panel
 
     // Hairline above the footer credit strip at the very bottom.
     g.setColour(jzareTurquoise.withAlpha(0.45f));
-    g.fillRect(28.0f, 1070.0f, static_cast<float>(getWidth()) - 56.0f, 1.0f);
+    g.fillRect(28.0f, 1070.0f, width - 56.0f, 1.0f);
 }
 
-void JzareAudioProcessorEditor::resized()
+void JzareEditorContent::resized()
 {
     logoSplash.setBounds(getLocalBounds());
 
@@ -796,4 +1144,105 @@ void JzareAudioProcessorEditor::resized()
     // y=1060): Jzare name with the small credit line next to it.
     footerNameLabel.setBounds(28, 1080, 52, 18);
     footerCreditLabel.setBounds(84, 1080, 560, 18);
+}
+
+//==============================================================================
+// Editor shell: resizable window, Minimalista/Realista switch in a fixed
+// top bar, scrollable viewport (visible white/turquoise scroll bar, mouse
+// wheel) holding the 1020 x 1112 content so nothing is cut off on a laptop.
+//==============================================================================
+
+JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p,
+                                                     juce::AudioProcessorValueTreeState& vts)
+    : AudioProcessorEditor(&p), parameters(vts), content(p, vts)
+{
+    setLookAndFeel(&lookAndFeel);
+
+    styleLabel.setText("Interfaz:", juce::dontSendNotification);
+    styleLabel.setFont(juce::Font(13.0f, juce::Font::bold));
+    styleLabel.setColour(juce::Label::textColourId, juce::Colour(0xff3a3a3c));
+    styleLabel.setJustificationType(juce::Justification::centredRight);
+    addAndMakeVisible(styleLabel);
+
+    styleButton.onClick = [this] {
+        const bool next = ! realisticStyle;
+        if (auto* param = parameters.getParameter("uiStyle"))
+            param->setValueNotifyingHost(param->convertTo0to1(next ? 1.0f : 0.0f));
+        applyStyle(next);
+    };
+    addAndMakeVisible(styleButton);
+
+    viewport.setViewedComponent(&content, false);
+    viewport.setScrollBarsShown(true, true);
+    viewport.setScrollBarThickness(14);
+    viewport.setScrollOnDragMode(juce::Viewport::ScrollOnDragMode::never);
+    addAndMakeVisible(viewport);
+
+    // Restore the saved interface style (Minimalista by default).
+    const bool savedRealistic = parameters.getRawParameterValue("uiStyle") != nullptr
+        && parameters.getRawParameterValue("uiStyle")->load() > 0.5f;
+    applyStyle(savedRealistic);
+
+    // Resizable for laptop screens; content scrolls instead of clipping.
+    setResizable(true, true);
+    setResizeLimits(760, 520, 1600, 1400);
+    setSize(1020, 760);
+    startTimerHz(10);
+}
+
+JzareAudioProcessorEditor::~JzareAudioProcessorEditor()
+{
+    setLookAndFeel(nullptr);
+}
+
+void JzareAudioProcessorEditor::applyStyle(bool shouldBeRealistic)
+{
+    realisticStyle = shouldBeRealistic;
+    lookAndFeel.setRealistic(shouldBeRealistic);
+    content.setRealisticStyle(shouldBeRealistic);
+    styleButton.setButtonText(shouldBeRealistic ? "Realista" : "Minimalista");
+    sendLookAndFeelChange();
+    repaint();
+}
+
+void JzareAudioProcessorEditor::timerCallback()
+{
+    // Follow host automation / state loads of the style parameter.
+    if (parameters.getRawParameterValue("uiStyle") != nullptr)
+    {
+        const bool paramRealistic = parameters.getRawParameterValue("uiStyle")->load() > 0.5f;
+        if (paramRealistic != realisticStyle)
+            applyStyle(paramRealistic);
+    }
+}
+
+void JzareAudioProcessorEditor::paint(juce::Graphics& g)
+{
+    if (realisticStyle)
+    {
+        juce::ColourGradient bar(juce::Colours::white, 0.0f, 0.0f,
+                                 juce::Colour(0xffd3e5e7), 0.0f, 46.0f, false);
+        g.setGradientFill(bar);
+        g.fillRect(0, 0, getWidth(), 46);
+    }
+    else
+    {
+        g.fillAll(jzarePaper);
+    }
+    g.setColour(jzareTurquoise.withAlpha(0.45f));
+    g.fillRect(0.0f, 45.0f, static_cast<float>(getWidth()), 1.0f);
+}
+
+void JzareAudioProcessorEditor::resized()
+{
+    styleLabel.setBounds(getWidth() - 300, 8, 90, 30);
+    styleButton.setBounds(getWidth() - 202, 8, 186, 30);
+    viewport.setBounds(0, 46, getWidth(), getHeight() - 46);
+
+    // Content keeps its full design size and scrolls when the window is
+    // smaller; when the window is larger it stretches to fill it.
+    const int contentWidth = juce::jmax(1020, viewport.getMaximumVisibleWidth());
+    const int contentHeight = juce::jmax(1112, viewport.getMaximumVisibleHeight());
+    if (content.getWidth() != contentWidth || content.getHeight() != contentHeight)
+        content.setSize(contentWidth, contentHeight);
 }
