@@ -95,6 +95,28 @@ It captures incoming audio into a live buffer and rebuilds it from small grains.
 - No audio, parameter or control changes from 3.1.0; all earlier
   features are kept.
 
+## New in Jzare 3.3
+
+- **Scroll bar and resizable window:** the editor can now be resized
+  (760x520 up to 1600x1400) and the full interface lives in a scrollable
+  viewport with a visible white/turquoise scroll bar and mouse-wheel
+  scrolling, so on a laptop screen no option is cut off — scroll down
+  to reach everything. The footer credit
+  (usado para "principito" album de Jzare and Hennesey) stays at the
+  bottom of the content.
+- **Minimalista / Realista interface switch:** a clearly visible
+  "Interfaz: Minimalista/Realista" button in the fixed top bar switches
+  the whole interface between the current white minimalist style and a
+  photorealistic real-hardware look in white and turquoise — brushed
+  front panel with bevel and corner screws, raised section plates,
+  chunky knobs with tick rings, shadows and highlights, physical slide
+  switches, gradient menus and buttons, a glass-bezel granular circle
+  with glowing grains, and an LED level meter in the header. The
+  choice is saved with the plug-in state and no controls or settings
+  are lost when switching.
+- No audio or parameter changes from 3.2.0 apart from the saved
+  interface-style choice; all earlier features are kept.
+
 ## Build
 
 Requirements: CMake 3.22+, a C++17 compiler, and Windows.
