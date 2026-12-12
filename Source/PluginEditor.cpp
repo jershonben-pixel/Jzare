@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "JzareBinaryData.h"
+#include "JzarePresets.h"
 
 //==============================================================================
 // GranularCircle
@@ -214,7 +215,7 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     titleLabel.setColour(juce::Label::textColourId, juce::Colour(0xff008a94));
     addAndMakeVisible(titleLabel);
 
-    subtitleLabel.setText("Granular textures for Windows  |  Jzare 2.0.1", juce::dontSendNotification);
+    subtitleLabel.setText("Granular textures for Windows  |  Jzare 3.0.0", juce::dontSendNotification);
     subtitleLabel.setFont(juce::Font(15.0f));
     subtitleLabel.setColour(juce::Label::textColourId, juce::Colour(0xff2f6f76));
     addAndMakeVisible(subtitleLabel);
@@ -224,6 +225,13 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     styleLabel(characterTitleLabel, "Grain Character", 13.0f);
     styleLabel(lfo1TitleLabel, "LFO 1  —  Grain Position", 13.0f);
     styleLabel(lfo2TitleLabel, "LFO 2  —  Filter Cutoff", 13.0f);
+    styleLabel(presetTitleLabel, "Presets", 14.0f);
+    styleLabel(scaleTitleLabel, "Key & Scale", 14.0f);
+    styleLabel(stretchTitleLabel, "Time Stretch", 14.0f);
+    styleLabel(modMatrixTitleLabel, "Modulation Matrix", 14.0f);
+    styleLabel(lfo1DestLabel, "LFO 1 ->", 13.0f);
+    styleLabel(lfo2DestLabel, "LFO 2 ->", 13.0f);
+    styleLabel(modMatrixNoteLabel, "Depth = LFO Depth knobs", 12.0f);
     styleLabel(modTitleLabel, "Movement", 13.0f);
     styleLabel(grainsTitleLabel, "Grains", 14.0f);
     addAndMakeVisible(circleTitleLabel);
@@ -233,6 +241,13 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     addAndMakeVisible(lfo2TitleLabel);
     addAndMakeVisible(modTitleLabel);
     addAndMakeVisible(grainsTitleLabel);
+    addAndMakeVisible(presetTitleLabel);
+    addAndMakeVisible(scaleTitleLabel);
+    addAndMakeVisible(stretchTitleLabel);
+    addAndMakeVisible(modMatrixTitleLabel);
+    addAndMakeVisible(lfo1DestLabel);
+    addAndMakeVisible(lfo2DestLabel);
+    addAndMakeVisible(modMatrixNoteLabel);
     addAndMakeVisible(granularCircle);
     addAndMakeVisible(morphControl);
 
@@ -267,6 +282,30 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     lfo1SyncButton = makeSyncButton("lfo1Sync");
     lfo2SyncButton = makeSyncButton("lfo2Sync");
 
+    // --- v3: preset browser (UI-only selector; applies the preset) ---
+    presetBox = std::make_unique<juce::ComboBox>();
+    presetBox->addItemList(jzarePresetNames(), 1);
+    presetBox->setSelectedId(1, juce::dontSendNotification);
+    presetBox->onChange = [this] {
+        if (presetBox->getSelectedId() > 0)
+            applyPreset(presetBox->getSelectedId() - 1);
+    };
+    addAndMakeVisible(*presetBox);
+
+    auto makeParamBox = [&](const juce::String& parameterId, const juce::StringArray& items) {
+        auto box = std::make_unique<juce::ComboBox>();
+        box->addItemList(items, 1);
+        addAndMakeVisible(*box);
+        comboAttachments.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
+            parameters, parameterId, *box));
+        return box;
+    };
+    keyBox = makeParamBox("key", juce::StringArray{ "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" });
+    scaleBox = makeParamBox("scale", juce::StringArray{ "Chromatic", "Major", "Minor", "Pentatonic Major", "Pentatonic Minor", "Dorian" });
+    stretchBox = makeParamBox("stretchMode", juce::StringArray{ "Normal", "Stretch", "Freeze Time", "Reverse Grains", "Smooth" });
+    lfo1DestBox = makeParamBox("lfo1Dest", juce::StringArray{ "Position", "Grain Size", "Density", "Pitch", "Filter", "Mix" });
+    lfo2DestBox = makeParamBox("lfo2Dest", juce::StringArray{ "Position", "Grain Size", "Density", "Pitch", "Filter", "Mix" });
+
     // v1 rotary controls, kept below.
     addControl("grainSize", "Grain Size");
     addControl("density", "Density");
@@ -284,7 +323,7 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     addAndMakeVisible(logoSplash);
     startTimerHz(30);
 
-    setSize(1020, 900);
+    setSize(1020, 1080);
 }
 
 JzareAudioProcessorEditor::~JzareAudioProcessorEditor() = default;
@@ -319,6 +358,11 @@ juce::Image JzareAudioProcessorEditor::loadLogoImage()
         }
     }
     return transparent;
+}
+
+void JzareAudioProcessorEditor::applyPreset(int index)
+{
+    applyJzarePreset(parameters, index);
 }
 
 void JzareAudioProcessorEditor::timerCallback()
@@ -396,10 +440,16 @@ void JzareAudioProcessorEditor::paint(juce::Graphics& g)
     if (logoImage.isValid())
         g.drawImage(logoImage, 28.0f, 6.0f, 66.0f, 66.0f, 0, 0,
                     logoImage.getWidth(), logoImage.getHeight());
+    // v3 panel: presets, key/scale, time stretch, modulation matrix.
     g.setColour(juce::Colour(0x2218d4ff));
-    g.fillRoundedRectangle(16, 640, getWidth() - 32, 244, 14.0f);
+    g.fillRoundedRectangle(16, 640, getWidth() - 32, 160, 14.0f);
     g.setColour(juce::Colour(0xff38d6ff));
-    g.drawRoundedRectangle(16, 640, getWidth() - 32, 244, 14.0f, 1.0f);
+    g.drawRoundedRectangle(16, 640, getWidth() - 32, 160, 14.0f, 1.0f);
+    // v1 grains panel, moved down below the v3 section.
+    g.setColour(juce::Colour(0x2218d4ff));
+    g.fillRoundedRectangle(16, 816, getWidth() - 32, 244, 14.0f);
+    g.setColour(juce::Colour(0xff38d6ff));
+    g.drawRoundedRectangle(16, 816, getWidth() - 32, 244, 14.0f, 1.0f);
     g.setColour(juce::Colour(0x2218d4ff));
     g.fillRoundedRectangle(700, 78, 292, 508, 14.0f);
 }
@@ -451,11 +501,26 @@ void JzareAudioProcessorEditor::resized()
     extraSliders[6]->setBounds(556, 504, 110, 92);
     extraLabels[6]->setBounds(540, 596, 140, 20);
 
+    // v3 section (y 640-800): presets, key/scale, time stretch, matrix.
+    presetTitleLabel.setBounds(28, 648, 300, 20);
+    presetBox->setBounds(28, 672, 300, 28);
+    scaleTitleLabel.setBounds(360, 648, 320, 20);
+    keyBox->setBounds(360, 672, 130, 28);
+    scaleBox->setBounds(500, 672, 180, 28);
+    stretchTitleLabel.setBounds(716, 648, 276, 20);
+    stretchBox->setBounds(716, 672, 276, 28);
+    modMatrixTitleLabel.setBounds(28, 716, 300, 20);
+    lfo1DestLabel.setBounds(28, 744, 80, 26);
+    lfo1DestBox->setBounds(108, 742, 180, 28);
+    lfo2DestLabel.setBounds(320, 744, 80, 26);
+    lfo2DestBox->setBounds(400, 742, 180, 28);
+    modMatrixNoteLabel.setBounds(612, 744, 380, 26);
+
     // v1 rotary grid (5 columns x 2 rows).
-    grainsTitleLabel.setBounds(28, 648, 200, 20);
+    grainsTitleLabel.setBounds(28, 824, 200, 20);
     const int columns = 5;
     const int areaX = 28;
-    const int areaY = 672;
+    const int areaY = 848;
     const int areaWidth = getWidth() - 56;
     const int areaHeight = 200;
     const int cellWidth = areaWidth / columns;

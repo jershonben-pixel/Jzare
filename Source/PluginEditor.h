@@ -130,15 +130,29 @@ private:
     juce::Label lfo2TitleLabel;
     juce::Label modTitleLabel;
     juce::Label grainsTitleLabel;
+    juce::Label presetTitleLabel;
+    juce::Label scaleTitleLabel;
+    juce::Label stretchTitleLabel;
+    juce::Label modMatrixTitleLabel;
+    juce::Label lfo1DestLabel;
+    juce::Label lfo2DestLabel;
+    juce::Label modMatrixNoteLabel;
 
     GranularCircle granularCircle;
     MorphControl morphControl;
 
     std::unique_ptr<juce::ComboBox> lfo1WaveBox;
     std::unique_ptr<juce::ComboBox> lfo2WaveBox;
+    std::unique_ptr<juce::ComboBox> presetBox;
+    std::unique_ptr<juce::ComboBox> keyBox;
+    std::unique_ptr<juce::ComboBox> scaleBox;
+    std::unique_ptr<juce::ComboBox> stretchBox;
+    std::unique_ptr<juce::ComboBox> lfo1DestBox;
+    std::unique_ptr<juce::ComboBox> lfo2DestBox;
     std::unique_ptr<juce::ToggleButton> lfo1SyncButton;
     std::unique_ptr<juce::ToggleButton> lfo2SyncButton;
 
+    void applyPreset(int index);
     void addControl(const juce::String& parameterId, const juce::String& labelText);
     void addExtraControl(const juce::String& parameterId, const juce::String& labelText);
     void styleRotary(juce::Slider& slider);

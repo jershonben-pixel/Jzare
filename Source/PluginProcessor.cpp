@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "JzarePresets.h"
 
 static float dbToGain(float db) { return std::pow(10.0f, db / 20.0f); }
 static float clampFloat(float v, float lo, float hi) { return juce::jlimit(lo, hi, v); }
@@ -43,6 +44,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout JzareAudioProcessor::createP
             juce::ParameterID{id, 1}, name,
             juce::StringArray{ "Sine", "Square", "Triangle", "Random" }, def));
     };
+    auto addChoiceItems = [&](const juce::String& id, const juce::String& name,
+                            const juce::StringArray& items, int def) {
+        params.push_back(std::make_unique<juce::AudioParameterChoice>(
+            juce::ParameterID{id, 1}, name, items, def));
+    };
     auto addBool = [&](const juce::String& id, const juce::String& name, bool def) {
         params.push_back(std::make_unique<juce::AudioParameterBool>(
             juce::ParameterID{id, 1}, name, def));
@@ -73,6 +79,21 @@ juce::AudioProcessorValueTreeState::ParameterLayout JzareAudioProcessor::createP
     addBool("lfo2Sync", "LFO 2 BPM Sync", false);
     add("randomMod", "Random Modulation", 0.0f, 100.0f, 0.0f);
     add("envFollower", "Envelope Follower", 0.0f, 100.0f, 0.0f);
+
+    // v3 parameters (new ids; v1/v2 ids, ranges and defaults unchanged).
+    addChoiceItems("key", "Key",
+        juce::StringArray{ "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" }, 0);
+    addChoiceItems("scale", "Scale",
+        juce::StringArray{ "Chromatic", "Major", "Minor", "Pentatonic Major", "Pentatonic Minor", "Dorian" }, 0);
+    addChoiceItems("stretchMode", "Time Stretch",
+        juce::StringArray{ "Normal", "Stretch", "Freeze Time", "Reverse Grains", "Smooth" }, 0);
+    // Modulation matrix destinations: 0 Position, 1 Grain Size, 2 Density,
+    // 3 Pitch, 4 Filter, 5 Mix. Defaults keep the v2 fixed routings
+    // (LFO 1 -> Position, LFO 2 -> Filter).
+    addChoiceItems("lfo1Dest", "LFO 1 Destination",
+        juce::StringArray{ "Position", "Grain Size", "Density", "Pitch", "Filter", "Mix" }, 0);
+    addChoiceItems("lfo2Dest", "LFO 2 Destination",
+        juce::StringArray{ "Position", "Grain Size", "Density", "Pitch", "Filter", "Mix" }, 4);
     return {params.begin(), params.end()};
 }
 
@@ -196,6 +217,48 @@ void JzareAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
     const float randomMod = raw("randomMod") / 100.0f;
     const float envFollowerAmount = raw("envFollower") / 100.0f;
 
+    // --- v3: scale/key quantisation (applied to the final pitch, after
+    // Morph and Grain Character, so grains stay in the chosen key/scale).
+    const int keyIndex = static_cast<int>(raw("key"));
+    const int scaleIndex = static_cast<int>(raw("scale"));
+    pitch = quantizePitchToScale(pitch, keyIndex, scaleIndex);
+
+    // --- v3: time-stretch modes ---
+    const int stretchMode = static_cast<int>(raw("stretchMode"));
+    float stretchGrainLengthFactor = 1.0f;
+    float stretchIntervalFactor = 1.0f;
+    float stretchPositionScale = 1.0f;
+    float stretchPitchJitterScale = 1.0f;
+    bool reverseGrains = false;
+    bool freezePosition = false;
+    switch (stretchMode)
+    {
+        case 1: // Stretch: longer grains, slower position movement.
+            stretchGrainLengthFactor = 2.0f;
+            stretchIntervalFactor = 1.4f;
+            stretchPositionScale = 0.5f;
+            break;
+        case 2: // Freeze Time: position held, slow grain movement.
+            stretchGrainLengthFactor = 1.5f;
+            stretchIntervalFactor = 1.2f;
+            freezePosition = true;
+            break;
+        case 3: // Reverse Grains: grains play backwards.
+            reverseGrains = true;
+            break;
+        case 4: // Smooth: longer, heavily overlapping grains, less pitch scatter.
+            stretchGrainLengthFactor = 1.5f;
+            stretchIntervalFactor = 0.6f;
+            stretchPitchJitterScale = 0.25f;
+            break;
+        case 0:
+        default: break;
+    }
+
+    // --- v3: modulation matrix destinations ---
+    const int lfo1Dest = static_cast<int>(raw("lfo1Dest"));
+    const int lfo2Dest = static_cast<int>(raw("lfo2Dest"));
+
     // Host BPM for sync: Rate is cycles per beat when sync is on.
     double bpm = 0.0;
     if (auto* playHead = getPlayHead())
@@ -214,9 +277,7 @@ void JzareAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
 
     const float baseMix = mix / 100.0f;
     const float feedbackAmount = feedback / 100.0f;
-    const int grainLength = juce::jmax(16, static_cast<int>(grainSizeMs * sampleRate / 1000.0));
-    const double grainInterval = sampleRate / density;
-    const double playbackRate = std::pow(2.0, pitch / 12.0);
+    const double baseGrainInterval = sampleRate / density;
 
     for (int sample = 0; sample < numSamples; ++sample)
     {
@@ -241,19 +302,50 @@ void JzareAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
         lfoValue1 = lfoWaveform(lfo1Wave, lfoPhase1, lfoRandomHold1);
         lfoValue2 = lfoWaveform(lfo2Wave, lfoPhase2, lfoRandomHold2);
 
-        // LFO 1 modulates grain position (+/-25 points at full depth);
-        // Random Modulation adds a slow unpredictable wander.
-        const float modulatedPosition = clampFloat(
-            positionPercent + lfoValue1 * lfo1Depth * 25.0f + randomWalk * randomMod * 20.0f,
+        // Modulation matrix: each LFO is routed to its selected
+        // destination (Position, Grain Size, Density, Pitch, Filter, Mix).
+        // Defaults keep the v2 routings (LFO 1 -> Position, LFO 2 -> Filter).
+        // Depth comes from the existing LFO Depth knobs.
+        float modulatedPosition = positionPercent;
+        float modulatedGrainSizeMs = grainSizeMs;
+        float modulatedDensity = density;
+        float modulatedPitch = pitch;
+        float modulatedCutoff = cutoff;
+        float modulatedMix = baseMix;
+        auto applyLfo = [&](int dest, float value, float depth) {
+            switch (dest)
+            {
+                case 0: modulatedPosition += value * depth * 25.0f; break; // Position +/-25
+                case 1: modulatedGrainSizeMs *= (1.0f + value * depth * 0.5f); break; // Grain Size
+                case 2: modulatedDensity *= (1.0f + value * depth * 0.5f); break; // Density
+                case 3: modulatedPitch += value * depth * 6.0f; break; // Pitch +/-6 semitones
+                case 4: modulatedCutoff *= std::pow(2.0f, value * depth * 2.0f); break; // Filter +/-2 octaves
+                case 5: modulatedMix += value * depth * 0.35f; break; // Mix
+                default: break;
+            }
+        };
+        applyLfo(lfo1Dest, lfoValue1, lfo1Depth);
+        applyLfo(lfo2Dest, lfoValue2, lfo2Depth);
+        modulatedPosition = clampFloat(
+            modulatedPosition + randomWalk * randomMod * 20.0f * stretchPositionScale,
             0.0f, 100.0f);
-        // LFO 2 modulates filter cutoff (+/-2 octaves at full depth).
-        const float modulatedCutoff = clampFloat(
-            cutoff * std::pow(2.0f, lfoValue2 * lfo2Depth * 2.0f), 100.0f, 18000.0f);
+        if (freezePosition)
+            modulatedPosition = positionPercent; // Freeze Time holds position.
+        modulatedGrainSizeMs = clampFloat(modulatedGrainSizeMs, 10.0f, 500.0f);
+        modulatedDensity = clampFloat(modulatedDensity, 1.0f, 40.0f);
+        modulatedPitch = quantizePitchToScale(clampFloat(modulatedPitch, -12.0f, 12.0f),
+                                             keyIndex, scaleIndex);
+        modulatedCutoff = clampFloat(modulatedCutoff, 100.0f, 18000.0f);
         filter.setCutoffFrequency(modulatedCutoff);
         // Envelope Follower modulates Mix: louder input pushes the wet
         // signal up by up to +35 points at full amount.
-        const float modulatedMix = clampFloat(
-            baseMix + envelopeLevel * envFollowerAmount * 0.35f, 0.0f, 1.0f);
+        modulatedMix = clampFloat(
+            modulatedMix + envelopeLevel * envFollowerAmount * 0.35f, 0.0f, 1.0f);
+        const int grainLength = juce::jmax(16, static_cast<int>(
+            modulatedGrainSizeMs * stretchGrainLengthFactor * sampleRate / 1000.0));
+        const double grainInterval = baseGrainInterval * stretchIntervalFactor
+            * (density / juce::jmax(1.0f, modulatedDensity));
+        const double samplePlaybackRate = std::pow(2.0, modulatedPitch / 12.0);
 
         if (!freeze)
         {
@@ -275,10 +367,20 @@ void JzareAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
                     while (start < 0.0)
                         start += grainBuffer.size();
                     grain.position = std::fmod(start, grainBuffer.size());
-                    const float pitchJitter = (nextRandom() - 0.5f) * 2.0f * pitchJitterSemitones;
-                    grain.increment = playbackRate
+                    const float pitchJitter = (nextRandom() - 0.5f) * 2.0f
+                        * pitchJitterSemitones * stretchPitchJitterScale;
+                    grain.increment = samplePlaybackRate
                         * std::pow(2.0, pitchJitter / 12.0)
                         * (0.98 + nextRandom() * 0.04);
+                    if (reverseGrains)
+                    {
+                        // Play backwards: start at the end of the grain
+                        // segment and run the increment in reverse.
+                        grain.increment = -grain.increment;
+                        grain.position += grainLength;
+                        if (grain.position >= grainBuffer.size())
+                            grain.position -= grainBuffer.size();
+                    }
                     grain.length = grainLength;
                     grain.remaining = grainLength;
                     grain.pan = (nextRandom() - 0.5f) * spread * 0.01f;
@@ -318,6 +420,8 @@ void JzareAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::M
             grain.position += grain.increment;
             if (grain.position >= grainBuffer.size())
                 grain.position -= grainBuffer.size();
+            else if (grain.position < 0.0)
+                grain.position += grainBuffer.size();
             --grain.remaining;
             wetLeft += wet * (1.0f - juce::jmax(0.0f, grain.pan));
             wetRight += wet * (1.0f - juce::jmax(0.0f, -grain.pan));
