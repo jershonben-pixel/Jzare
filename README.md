@@ -88,6 +88,13 @@ It captures incoming audio into a live buffer and rebuilds it from small grains.
 - No audio, parameter or control changes from 3.0.0; all earlier
   features are kept.
 
+## New in Jzare 3.2
+
+- **Footer credit:** small grey text at the bottom of the editor, next
+  to the Jzare name: usado para "principito" album de Jzare and Hennesey.
+- No audio, parameter or control changes from 3.1.0; all earlier
+  features are kept.
+
 ## Build
 
 Requirements: CMake 3.22+, a C++17 compiler, and Windows.
