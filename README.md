@@ -51,6 +51,27 @@ It captures incoming audio into a live buffer and rebuilds it from small grains.
   pasted on top.
 - No parameter or control changes from 2.0.0.
 
+## New in Jzare 3.0
+
+- **Preset library:** 12 ready-made presets by style — Atmosphere, Dream,
+  Rhythm, Chaos, Shimmer, Clouds, Glitch, Stretch, Echoes, Aurora,
+  Deep Space, and Pulse. Pick one from the Presets menu and it sets the
+  grain, Morph, Grain Character, LFO and time-stretch parameters; every
+  knob stays editable afterwards.
+- **Key & Scale:** choose a Key (C … B) and a Scale (Major, Minor,
+  Pentatonic Major, Pentatonic Minor, Dorian, or Chromatic/off). Grain
+  pitch is quantised to the nearest note of the selected key/scale, so
+  grains stay in tune. Chromatic leaves the pitch untouched.
+- **Time Stretch modes:** Normal, Stretch (longer grains, slower position
+  movement), Freeze Time (position held, slow grain movement), Reverse
+  Grains (grains play backwards), and Smooth (longer, heavily overlapping
+  grains with less pitch scatter).
+- **Modulation Matrix:** LFO 1 and LFO 2 can each be routed to Position,
+  Grain Size, Density, Pitch, Filter, or Mix, using the existing LFO
+  Rate / Depth / Wave / BPM Sync controls for each. The v2 default
+  routings are kept (LFO 1 -> Position, LFO 2 -> Filter).
+- No v1/v2 parameter or control changes; all earlier features are kept.
+
 ## Build
 
 Requirements: CMake 3.22+, a C++17 compiler, and Windows.
