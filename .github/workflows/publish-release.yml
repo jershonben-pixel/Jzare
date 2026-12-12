@@ -27,6 +27,6 @@ jobs:
       - name: Zip VST3
         run: Compress-Archive -Path artifact\* -DestinationPath Jzare-Windows-VST3.zip
       - name: Upload to release
-        run: gh release upload v1.0.0 Jzare-Windows-VST3.zip --clobber
+        run: gh release upload ${{ inputs.tag }} Jzare-Windows-VST3.zip --clobber
         env:
           GH_TOKEN: ${{ github.token }}
