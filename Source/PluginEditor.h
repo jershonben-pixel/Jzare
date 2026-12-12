@@ -3,6 +3,30 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "PluginProcessor.h"
 
+// Jzare 3.1 white minimalist look: everything white/off-white with dark
+// grey text, turquoise only as thin lines and small accents — the same
+// language as the granular circle, across the whole editor.
+class JzareLookAndFeel : public juce::LookAndFeel_V4
+{
+public:
+    JzareLookAndFeel();
+    void drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
+                          float sliderPosProportional, float rotaryStartAngle,
+                          float rotaryEndAngle, juce::Slider& slider) override;
+    void drawComboBox(juce::Graphics& g, int width, int height, bool isButtonDown,
+                      int buttonX, int buttonY, int buttonW, int buttonH,
+                      juce::ComboBox& box) override;
+    void drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
+                          bool shouldDrawButtonAsHighlighted,
+                          bool shouldDrawButtonAsDown) override;
+    void drawPopupMenuBackground(juce::Graphics& g, int width, int height) override;
+    void drawPopupMenuItem(juce::Graphics& g, const juce::Rectangle<int>& area,
+                           bool isSeparator, bool isActive, bool isHighlighted,
+                           bool isTicked, bool hasSubMenu, const juce::String& text,
+                           const juce::String& shortcutKeyText,
+                           const juce::Drawable* icon, const juce::Colour* textColour) override;
+};
+
 // Animated granular particle circle: white background, turquoise lines and
 // particles. Dragging inside it is an XY control: X = grain position,
 // Y = density.
@@ -96,7 +120,9 @@ public:
 private:
     void timerCallback() override;
     juce::Image loadLogoImage();
+    void updateTrackLabel();
 
+    JzareLookAndFeel lookAndFeel;
     JzareAudioProcessor& processor;
     juce::AudioProcessorValueTreeState& parameters;
 
@@ -123,6 +149,9 @@ private:
 
     juce::Label titleLabel;
     juce::Label subtitleLabel;
+    // Small header section showing the host track this instance is on.
+    juce::Label trackLabel;
+    juce::String lastTrackText;
     juce::Label circleTitleLabel;
     juce::Label morphTitleLabel;
     juce::Label characterTitleLabel;

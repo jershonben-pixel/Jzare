@@ -32,6 +32,18 @@ JzareAudioProcessor::JzareAudioProcessor()
 
 JzareAudioProcessor::~JzareAudioProcessor() = default;
 
+void JzareAudioProcessor::updateTrackProperties(const TrackProperties& properties)
+{
+    const juce::ScopedLock lock(trackNameLock);
+    trackName = properties.name;
+}
+
+juce::String JzareAudioProcessor::getTrackName() const
+{
+    const juce::ScopedLock lock(trackNameLock);
+    return trackName;
+}
+
 juce::AudioProcessorValueTreeState::ParameterLayout JzareAudioProcessor::createParameters()
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> params;

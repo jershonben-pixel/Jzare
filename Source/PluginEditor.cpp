@@ -3,6 +3,194 @@
 #include "JzarePresets.h"
 
 //==============================================================================
+// JzareLookAndFeel — white minimalist, turquoise only in thin lines/accents
+//==============================================================================
+
+namespace
+{
+    const juce::Colour jzareTurquoise(0xff00b8c4);
+    const juce::Colour jzareTurquoiseDark(0xff008a94);
+    const juce::Colour jzareInk(0xff1c1c1e);        // near-black text
+    const juce::Colour jzareGrey(0xff6e6e73);       // secondary text
+    const juce::Colour jzareLine(0xffd9dee2);       // hairline grey
+    const juce::Colour jzarePaper(0xfffdfefe);      // editor background
+}
+
+JzareLookAndFeel::JzareLookAndFeel()
+{
+    setColour(juce::Label::textColourId, jzareInk);
+    setColour(juce::Label::backgroundColourId, juce::Colours::transparentBlack);
+    setColour(juce::Label::outlineColourId, juce::Colours::transparentBlack);
+
+    setColour(juce::Slider::rotarySliderFillColourId, jzareTurquoise);
+    setColour(juce::Slider::rotarySliderOutlineColourId, jzareLine);
+    setColour(juce::Slider::thumbColourId, jzareTurquoiseDark);
+    setColour(juce::Slider::textBoxTextColourId, jzareInk);
+    setColour(juce::Slider::textBoxBackgroundColourId, juce::Colours::white);
+    setColour(juce::Slider::textBoxOutlineColourId, jzareLine);
+    setColour(juce::Slider::textBoxHighlightColourId, jzareTurquoise.withAlpha(0.25f));
+
+    setColour(juce::ComboBox::backgroundColourId, juce::Colours::white);
+    setColour(juce::ComboBox::textColourId, jzareInk);
+    setColour(juce::ComboBox::outlineColourId, jzareTurquoise.withAlpha(0.55f));
+    setColour(juce::ComboBox::arrowColourId, jzareTurquoiseDark);
+    setColour(juce::ComboBox::buttonColourId, juce::Colours::white);
+    setColour(juce::ComboBox::focusedOutlineColourId, jzareTurquoise);
+
+    setColour(juce::ToggleButton::textColourId, jzareInk);
+    setColour(juce::ToggleButton::tickColourId, jzareTurquoiseDark);
+    setColour(juce::ToggleButton::tickDisabledColourId, jzareLine);
+
+    setColour(juce::PopupMenu::backgroundColourId, juce::Colours::white);
+    setColour(juce::PopupMenu::textColourId, jzareInk);
+    setColour(juce::PopupMenu::highlightedBackgroundColourId, jzareTurquoise.withAlpha(0.12f));
+    setColour(juce::PopupMenu::highlightedTextColourId, jzareInk);
+    setColour(juce::PopupMenu::headerTextColourId, jzareGrey);
+
+    setColour(juce::TextEditor::backgroundColourId, juce::Colours::white);
+    setColour(juce::TextEditor::textColourId, jzareInk);
+    setColour(juce::TextEditor::outlineColourId, jzareLine);
+    setColour(juce::TextEditor::focusedOutlineColourId, jzareTurquoise);
+    setColour(juce::TextEditor::highlightColourId, jzareTurquoise.withAlpha(0.25f));
+    setColour(juce::TextEditor::highlightedTextColourId, jzareInk);
+    setColour(juce::CaretComponent::caretColourId, jzareTurquoiseDark);
+}
+
+void JzareLookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
+                                        float sliderPosProportional, float rotaryStartAngle,
+                                        float rotaryEndAngle, juce::Slider&)
+{
+    const auto bounds = juce::Rectangle<float>(static_cast<float>(x), static_cast<float>(y),
+                                               static_cast<float>(width), static_cast<float>(height));
+    const auto centre = bounds.getCentre();
+    const float radius = juce::jmin(bounds.getWidth(), bounds.getHeight()) * 0.5f - 5.0f;
+    const float angle = rotaryStartAngle + sliderPosProportional * (rotaryEndAngle - rotaryStartAngle);
+
+    // White knob face with a hairline grey edge — no filled colour.
+    g.setColour(juce::Colours::white);
+    g.fillEllipse(centre.x - radius, centre.y - radius, radius * 2.0f, radius * 2.0f);
+    g.setColour(jzareLine);
+    g.drawEllipse(centre.x - radius, centre.y - radius, radius * 2.0f, radius * 2.0f, 1.0f);
+
+    // Turquoise only as the thin value arc and pointer line.
+    juce::Path arc;
+    arc.addCentredArc(centre.x, centre.y, radius, radius, 0.0f,
+                      rotaryStartAngle, angle, true);
+    g.setColour(jzareTurquoise);
+    g.strokePath(arc, juce::PathStrokeType(2.0f, juce::PathStrokeType::curved,
+                                           juce::PathStrokeType::rounded));
+    const auto pointerEnd = centre.getPointOnCircumference(radius - 6.0f, angle);
+    const auto pointerStart = centre.getPointOnCircumference(radius * 0.45f, angle);
+    g.setColour(jzareTurquoiseDark);
+    g.drawLine(pointerStart.x, pointerStart.y, pointerEnd.x, pointerEnd.y, 2.0f);
+    g.fillEllipse(centre.x - 2.5f, centre.y - 2.5f, 5.0f, 5.0f);
+}
+
+void JzareLookAndFeel::drawComboBox(juce::Graphics& g, int width, int height, bool,
+                                    int buttonX, int buttonY, int buttonW, int buttonH,
+                                    juce::ComboBox& box)
+{
+    const auto bounds = juce::Rectangle<float>(0.5f, 0.5f,
+                                               static_cast<float>(width) - 1.0f,
+                                               static_cast<float>(height) - 1.0f);
+    g.setColour(box.findColour(juce::ComboBox::backgroundColourId));
+    g.fillRoundedRectangle(bounds, 8.0f);
+    g.setColour(box.findColour(juce::ComboBox::outlineColourId));
+    g.drawRoundedRectangle(bounds, 8.0f, 1.0f);
+
+    // Small turquoise chevron, drawn as two thin lines.
+    const float cx = static_cast<float>(buttonX) + static_cast<float>(buttonW) * 0.5f;
+    const float cy = static_cast<float>(buttonY) + static_cast<float>(buttonH) * 0.5f;
+    g.setColour(box.findColour(juce::ComboBox::arrowColourId));
+    juce::Path chevron;
+    chevron.startNewSubPath(cx - 5.0f, cy - 2.5f);
+    chevron.lineTo(cx, cy + 2.5f);
+    chevron.lineTo(cx + 5.0f, cy - 2.5f);
+    g.strokePath(chevron, juce::PathStrokeType(1.5f, juce::PathStrokeType::curved,
+                                               juce::PathStrokeType::rounded));
+}
+
+void JzareLookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
+                                        bool, bool)
+{
+    const float boxSize = 18.0f;
+    const auto box = juce::Rectangle<float>(2.0f, (static_cast<float>(button.getHeight()) - boxSize) * 0.5f,
+                                            boxSize, boxSize);
+    g.setColour(juce::Colours::white);
+    g.fillRoundedRectangle(box, 5.0f);
+    g.setColour(button.getToggleState() ? jzareTurquoise : jzareLine);
+    g.drawRoundedRectangle(box, 5.0f, 1.2f);
+
+    if (button.getToggleState())
+    {
+        juce::Path tick;
+        tick.startNewSubPath(box.getX() + 4.0f, box.getCentreY());
+        tick.lineTo(box.getX() + 7.5f, box.getBottom() - 5.0f);
+        tick.lineTo(box.getRight() - 4.0f, box.getY() + 5.0f);
+        g.setColour(jzareTurquoiseDark);
+        g.strokePath(tick, juce::PathStrokeType(1.8f, juce::PathStrokeType::curved,
+                                                juce::PathStrokeType::rounded));
+    }
+
+    g.setColour(button.findColour(juce::ToggleButton::textColourId));
+    g.setFont(juce::Font(13.0f));
+    g.drawText(button.getButtonText(),
+               juce::Rectangle<float>(box.getRight() + 7.0f, 0.0f,
+                                      static_cast<float>(button.getWidth()) - box.getRight() - 7.0f,
+                                      static_cast<float>(button.getHeight())),
+               juce::Justification::centredLeft);
+}
+
+void JzareLookAndFeel::drawPopupMenuBackground(juce::Graphics& g, int width, int height)
+{
+    g.fillAll(juce::Colours::white);
+    g.setColour(jzareTurquoise.withAlpha(0.45f));
+    g.drawRect(0.5f, 0.5f, static_cast<float>(width) - 1.0f,
+               static_cast<float>(height) - 1.0f, 1.0f);
+}
+
+void JzareLookAndFeel::drawPopupMenuItem(juce::Graphics& g, const juce::Rectangle<int>& area,
+                                         bool isSeparator, bool isActive, bool isHighlighted,
+                                         bool isTicked, bool hasSubMenu, const juce::String& text,
+                                         const juce::String& shortcutKeyText,
+                                         const juce::Drawable* icon, const juce::Colour* textColour)
+{
+    if (isSeparator)
+    {
+        g.setColour(jzareLine);
+        g.fillRect(area.withSizeKeepingCentre(area.getWidth() - 16, 1));
+        return;
+    }
+
+    if (isHighlighted && isActive)
+    {
+        g.setColour(jzareTurquoise.withAlpha(0.12f));
+        g.fillRoundedRectangle(area.reduced(4, 1).toFloat(), 6.0f);
+    }
+
+    auto textArea = area.reduced(10, 0);
+    if (isTicked)
+    {
+        g.setColour(jzareTurquoiseDark);
+        g.fillEllipse(static_cast<float>(area.getX() + 8),
+                      static_cast<float>(area.getCentreY() - 3), 6.0f, 6.0f);
+        textArea.removeFromLeft(12);
+    }
+
+    g.setColour(textColour != nullptr ? *textColour
+                                      : (isActive ? jzareInk : jzareGrey));
+    g.setFont(juce::Font(13.0f));
+    g.drawText(text, textArea, juce::Justification::centredLeft);
+
+    if (shortcutKeyText.isNotEmpty())
+    {
+        g.setColour(jzareGrey);
+        g.drawText(shortcutKeyText, textArea, juce::Justification::centredRight);
+    }
+    juce::ignoreUnused(hasSubMenu, icon);
+}
+
+//==============================================================================
 // GranularCircle
 //==============================================================================
 
@@ -72,7 +260,7 @@ void GranularCircle::paint(juce::Graphics& g)
     // White background, Jzare turquoise identity.
     g.fillAll(juce::Colours::white);
     g.setColour(turquoise);
-    g.drawRoundedRectangle(bounds.reduced(1.0f), 12.0f, 2.0f);
+    g.drawRoundedRectangle(bounds.reduced(1.0f), 14.0f, 1.2f);
 
     const auto centre = bounds.getCentre();
     const float radius = juce::jmin(bounds.getWidth(), bounds.getHeight()) * 0.5f - 14.0f;
@@ -91,7 +279,7 @@ void GranularCircle::paint(juce::Graphics& g)
                    centre.y + std::sin(angle) * radius, 1.0f);
     }
     g.setColour(turquoise);
-    g.drawEllipse(centre.x - radius, centre.y - radius, radius * 2.0f, radius * 2.0f, 2.0f);
+    g.drawEllipse(centre.x - radius, centre.y - radius, radius * 2.0f, radius * 2.0f, 1.5f);
 
     // Grains reported by the processor, plotted inside the circle.
     for (const auto& grain : processor.getVisualGrains())
@@ -125,7 +313,7 @@ void GranularCircle::paint(juce::Graphics& g)
     const float markerX = bounds.getX() + (position / 100.0f) * bounds.getWidth();
     const float markerY = bounds.getY() + (1.0f - density / 40.0f) * bounds.getHeight();
     g.setColour(turquoiseDark);
-    g.drawEllipse(markerX - 9.0f, markerY - 9.0f, 18.0f, 18.0f, 2.0f);
+    g.drawEllipse(markerX - 9.0f, markerY - 9.0f, 18.0f, 18.0f, 1.5f);
     g.fillEllipse(markerX - 3.0f, markerY - 3.0f, 6.0f, 6.0f);
 
     g.setColour(turquoiseDark);
@@ -147,7 +335,10 @@ MorphControl::MorphControl(juce::AudioProcessorValueTreeState& vts)
     morphSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 70, 20);
     morphSlider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xff00b8c4));
     morphSlider.setColour(juce::Slider::thumbColourId, juce::Colour(0xff008a94));
-    morphSlider.setColour(juce::Slider::textBoxTextColourId, juce::Colours::white);
+    morphSlider.setColour(juce::Slider::textBoxTextColourId, juce::Colour(0xff1c1c1e));
+    morphSlider.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colours::white);
+    morphSlider.setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(0xffd9dee2));
+    morphSlider.setNumDecimalPlacesToDisplay(2);
     addAndMakeVisible(morphSlider);
     attachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
         vts, "morph", morphSlider);
@@ -157,7 +348,7 @@ MorphControl::MorphControl(juce::AudioProcessorValueTreeState& vts)
         label.setText(text, juce::dontSendNotification);
         label.setJustificationType(juce::Justification::centred);
         label.setFont(juce::Font(size, bold ? juce::Font::bold : juce::Font::plain));
-        label.setColour(juce::Label::textColourId, juce::Colour(0xffdbe6f2));
+        label.setColour(juce::Label::textColourId, juce::Colour(0xff3a3a3c));
     };
     styleStateLabel(atmosphereLabel, "Atmosphere", 12.0f, true);
     styleStateLabel(dreamLabel, "Dream", 12.0f, true);
@@ -165,7 +356,7 @@ MorphControl::MorphControl(juce::AudioProcessorValueTreeState& vts)
     styleStateLabel(chaosLabel, "Chaos", 12.0f, true);
     stateLabel.setJustificationType(juce::Justification::centred);
     stateLabel.setFont(juce::Font(13.0f, juce::Font::bold));
-    stateLabel.setColour(juce::Label::textColourId, juce::Colour(0xff8ef0ff));
+    stateLabel.setColour(juce::Label::textColourId, juce::Colour(0xff008a94));
     addAndMakeVisible(atmosphereLabel);
     addAndMakeVisible(dreamLabel);
     addAndMakeVisible(rhythmLabel);
@@ -208,6 +399,7 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     // drawn by paint() on the UI's own white background — same white as the
     // granular circle and the splash — with its background keyed out to
     // transparency, so it never looks pasted on top.
+    setLookAndFeel(&lookAndFeel);
     logoImage = loadLogoImage();
 
     titleLabel.setText("JZARE", juce::dontSendNotification);
@@ -215,10 +407,17 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     titleLabel.setColour(juce::Label::textColourId, juce::Colour(0xff008a94));
     addAndMakeVisible(titleLabel);
 
-    subtitleLabel.setText("Granular textures for Windows  |  Jzare 3.0.0", juce::dontSendNotification);
+    subtitleLabel.setText("Granular textures for Windows  |  Jzare 3.1.0", juce::dontSendNotification);
     subtitleLabel.setFont(juce::Font(15.0f));
-    subtitleLabel.setColour(juce::Label::textColourId, juce::Colour(0xff2f6f76));
+    subtitleLabel.setColour(juce::Label::textColourId, juce::Colour(0xff6e6e73));
     addAndMakeVisible(subtitleLabel);
+
+    // Small track section in the header (pill outline drawn in paint()).
+    trackLabel.setFont(juce::Font(13.0f));
+    trackLabel.setJustificationType(juce::Justification::centredLeft);
+    trackLabel.setColour(juce::Label::textColourId, juce::Colour(0xff3a3a3c));
+    addAndMakeVisible(trackLabel);
+    updateTrackLabel();
 
     styleLabel(circleTitleLabel, "Granular Circle  —  drag: X Position, Y Density", 13.0f);
     styleLabel(morphTitleLabel, "Morph", 14.0f);
@@ -273,7 +472,7 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
 
     auto makeSyncButton = [&](const juce::String& parameterId) {
         auto button = std::make_unique<juce::ToggleButton>("BPM Sync");
-        button->setColour(juce::ToggleButton::textColourId, juce::Colour(0xffdbe6f2));
+        button->setColour(juce::ToggleButton::textColourId, juce::Colour(0xff1c1c1e));
         addAndMakeVisible(*button);
         buttonAttachments.push_back(std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
             parameters, parameterId, *button));
@@ -326,7 +525,22 @@ JzareAudioProcessorEditor::JzareAudioProcessorEditor(JzareAudioProcessor& p, juc
     setSize(1020, 1080);
 }
 
-JzareAudioProcessorEditor::~JzareAudioProcessorEditor() = default;
+JzareAudioProcessorEditor::~JzareAudioProcessorEditor()
+{
+    setLookAndFeel(nullptr);
+}
+
+void JzareAudioProcessorEditor::updateTrackLabel()
+{
+    const auto name = processor.getTrackName().trim();
+    const auto text = name.isEmpty() ? juce::String::fromUTF8("Track: —")
+                                     : "Track: " + name;
+    if (text != lastTrackText)
+    {
+        lastTrackText = text;
+        trackLabel.setText(text, juce::dontSendNotification);
+    }
+}
 
 juce::Image JzareAudioProcessorEditor::loadLogoImage()
 {
@@ -367,31 +581,40 @@ void JzareAudioProcessorEditor::applyPreset(int index)
 
 void JzareAudioProcessorEditor::timerCallback()
 {
-    // 30 Hz x 45 ticks = 1.5 seconds, fading smoothly from 1 to 0.
-    ++splashTickCount;
-    splashAlpha = juce::jmax(0.0f, 1.0f - static_cast<float>(splashTickCount) / 45.0f);
-    logoSplash.setSplashAlpha(splashAlpha);
-    if (splashAlpha <= 0.0f)
+    if (logoSplash.isVisible())
     {
-        stopTimer();
-        logoSplash.setVisible(false);
+        // 30 Hz x 45 ticks = 1.5 seconds, fading smoothly from 1 to 0.
+        ++splashTickCount;
+        splashAlpha = juce::jmax(0.0f, 1.0f - static_cast<float>(splashTickCount) / 45.0f);
+        logoSplash.setSplashAlpha(splashAlpha);
+        if (splashAlpha <= 0.0f)
+        {
+            logoSplash.setVisible(false);
+            // Splash done: keep polling slowly for host track-name changes.
+            startTimerHz(5);
+        }
     }
+    updateTrackLabel();
 }
 
 void JzareAudioProcessorEditor::styleLabel(juce::Label& label, const juce::String& text, float fontSize)
 {
     label.setText(text, juce::dontSendNotification);
     label.setFont(juce::Font(fontSize, juce::Font::bold));
-    label.setColour(juce::Label::textColourId, juce::Colour(0xff8ef0ff));
+    label.setColour(juce::Label::textColourId, juce::Colour(0xff1c1c1e));
 }
 
 void JzareAudioProcessorEditor::styleRotary(juce::Slider& slider)
 {
     slider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     slider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 70, 20);
-    slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xff38d6ff));
-    slider.setColour(juce::Slider::thumbColourId, juce::Colour(0xffd7f8ff));
-    slider.setColour(juce::Slider::textBoxTextColourId, juce::Colours::white);
+    slider.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xff00b8c4));
+    slider.setColour(juce::Slider::thumbColourId, juce::Colour(0xff008a94));
+    slider.setColour(juce::Slider::rotarySliderOutlineColourId, juce::Colour(0xffd9dee2));
+    slider.setColour(juce::Slider::textBoxBackgroundColourId, juce::Colours::white);
+    slider.setColour(juce::Slider::textBoxOutlineColourId, juce::Colour(0xffd9dee2));
+    slider.setNumDecimalPlacesToDisplay(2);
+    slider.setColour(juce::Slider::textBoxTextColourId, juce::Colour(0xff1c1c1e));
 }
 
 void JzareAudioProcessorEditor::addControl(const juce::String& parameterId, const juce::String& labelText)
@@ -403,7 +626,7 @@ void JzareAudioProcessorEditor::addControl(const juce::String& parameterId, cons
     auto label = std::make_unique<juce::Label>();
     label->setText(labelText, juce::dontSendNotification);
     label->setJustificationType(juce::Justification::centred);
-    label->setColour(juce::Label::textColourId, juce::Colour(0xffdbe6f2));
+    label->setColour(juce::Label::textColourId, juce::Colour(0xff3a3a3c));
     addAndMakeVisible(*label);
 
     attachments.push_back(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(parameters, parameterId, *slider));
@@ -420,7 +643,7 @@ void JzareAudioProcessorEditor::addExtraControl(const juce::String& parameterId,
     auto label = std::make_unique<juce::Label>();
     label->setText(labelText, juce::dontSendNotification);
     label->setJustificationType(juce::Justification::centred);
-    label->setColour(juce::Label::textColourId, juce::Colour(0xffdbe6f2));
+    label->setColour(juce::Label::textColourId, juce::Colour(0xff3a3a3c));
     addAndMakeVisible(*label);
 
     extraAttachments.push_back(std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(parameters, parameterId, *slider));
@@ -430,28 +653,41 @@ void JzareAudioProcessorEditor::addExtraControl(const juce::String& parameterId,
 
 void JzareAudioProcessorEditor::paint(juce::Graphics& g)
 {
-    g.fillAll(juce::Colour(0xff0b1220));
+    // Jzare 3.1: one colour everywhere — white/off-white background, dark
+    // text, turquoise only as thin lines and small accents, like the
+    // granular circle. No dark panels, no filled colour blocks.
+    g.fillAll(jzarePaper);
 
-    // White header band, the same white as the granular circle and the
-    // splash: the logo is drawn directly on the UI's own background here,
-    // with no border and no separate image box around it.
-    g.setColour(juce::Colours::white);
-    g.fillRect(0, 0, getWidth(), 78);
+    // Header: logo drawn directly on the white background, no box around
+    // it, with a hairline turquoise divider underneath.
     if (logoImage.isValid())
         g.drawImage(logoImage, 28.0f, 6.0f, 66.0f, 66.0f, 0, 0,
                     logoImage.getWidth(), logoImage.getHeight());
+    g.setColour(jzareTurquoise.withAlpha(0.45f));
+    g.fillRect(28.0f, 78.0f, static_cast<float>(getWidth()) - 56.0f, 1.0f);
+
+    // Track pill in the header: white fill, thin turquoise outline.
+    const auto trackPill = juce::Rectangle<float>(682.0f, 22.0f, 310.0f, 34.0f);
+    g.setColour(juce::Colours::white);
+    g.fillRoundedRectangle(trackPill, 17.0f);
+    g.setColour(jzareTurquoise.withAlpha(0.55f));
+    g.drawRoundedRectangle(trackPill, 17.0f, 1.2f);
+    g.setColour(jzareTurquoise);
+    g.fillEllipse(trackPill.getX() + 14.0f, trackPill.getCentreY() - 3.0f, 6.0f, 6.0f);
+
+    // Panels are outlines only: a thin turquoise line on white.
+    auto panelOutline = [&g](float x, float y, float w, float h) {
+        g.setColour(juce::Colours::white);
+        g.fillRoundedRectangle(x, y, w, h, 16.0f);
+        g.setColour(jzareTurquoise.withAlpha(0.45f));
+        g.drawRoundedRectangle(x, y, w, h, 16.0f, 1.2f);
+    };
+    // LFO panel (right column).
+    panelOutline(700.0f, 80.0f, 292.0f, 506.0f);
     // v3 panel: presets, key/scale, time stretch, modulation matrix.
-    g.setColour(juce::Colour(0x2218d4ff));
-    g.fillRoundedRectangle(16, 640, getWidth() - 32, 160, 14.0f);
-    g.setColour(juce::Colour(0xff38d6ff));
-    g.drawRoundedRectangle(16, 640, getWidth() - 32, 160, 14.0f, 1.0f);
-    // v1 grains panel, moved down below the v3 section.
-    g.setColour(juce::Colour(0x2218d4ff));
-    g.fillRoundedRectangle(16, 816, getWidth() - 32, 244, 14.0f);
-    g.setColour(juce::Colour(0xff38d6ff));
-    g.drawRoundedRectangle(16, 816, getWidth() - 32, 244, 14.0f, 1.0f);
-    g.setColour(juce::Colour(0x2218d4ff));
-    g.fillRoundedRectangle(700, 78, 292, 508, 14.0f);
+    panelOutline(16.0f, 640.0f, static_cast<float>(getWidth()) - 32.0f, 160.0f);
+    // v1 grains panel, below the v3 section.
+    panelOutline(16.0f, 816.0f, static_cast<float>(getWidth()) - 32.0f, 244.0f);
 }
 
 void JzareAudioProcessorEditor::resized()
@@ -461,6 +697,9 @@ void JzareAudioProcessorEditor::resized()
     // Title sits to the right of the header logo (logo occupies x 28-94).
     titleLabel.setBounds(104, 14, 220, 48);
     subtitleLabel.setBounds(106, 56, 420, 22);
+    // Inside the track pill drawn in paint() (x 682-992, y 22-56),
+    // clear of the turquoise dot at its left.
+    trackLabel.setBounds(710, 26, 268, 26);
 
     // Top row: granular circle (left), Morph + Grain Character (middle),
     // LFO 1 / LFO 2 (right).
@@ -474,7 +713,7 @@ void JzareAudioProcessorEditor::resized()
     extraSliders[0]->setBounds(448, 352, 184, 96);
     extraLabels[0]->setBounds(420, 448, 240, 20);
 
-    lfo1TitleLabel.setBounds(716, 84, 276, 20);
+    lfo1TitleLabel.setBounds(716, 88, 276, 20);
     // extraSliders[1] = LFO 1 Rate, [2] = LFO 1 Depth
     extraSliders[1]->setBounds(716, 106, 128, 92);
     extraLabels[1]->setBounds(716, 198, 128, 20);

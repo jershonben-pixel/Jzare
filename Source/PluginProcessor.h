@@ -30,6 +30,11 @@ public:
     void getStateInformation(juce::MemoryBlock& destData) override;
     void setStateInformation(const void* data, int sizeInBytes) override;
 
+    // Host track name (v3.1): the host tells us which track this instance
+    // sits on; the editor shows it in a small header section.
+    void updateTrackProperties(const TrackProperties& properties) override;
+    juce::String getTrackName() const;
+
     juce::AudioProcessorValueTreeState parameters;
 
     // One preset set per Morph state: Atmosphere, Dream, Rhythm, Chaos.
@@ -65,6 +70,11 @@ public:
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameters();
+
+    // Written by updateTrackProperties (host thread), read by the editor
+    // (message thread), so guard it with a lock.
+    mutable juce::CriticalSection trackNameLock;
+    juce::String trackName;
 
     std::vector<float> grainBuffer;
     int writePosition = 0;
