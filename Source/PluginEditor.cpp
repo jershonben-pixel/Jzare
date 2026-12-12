@@ -291,9 +291,11 @@ JzareAudioProcessorEditor::~JzareAudioProcessorEditor() = default;
 
 juce::Image JzareAudioProcessorEditor::loadLogoImage()
 {
-    juce::Image source = juce::ImageFileFormat::loadFrom(
-        JzareBinaryData::jzare_logo_turquoise_png,
-        JzareBinaryData::jzare_logo_turquoise_pngSize);
+    int logoSize = 0;
+    const void* logoData = JzareBinaryData::getNamedResource("jzare-logo-turquoise.png", logoSize);
+    if (logoData == nullptr || logoSize <= 0)
+        return {};
+    juce::Image source = juce::ImageFileFormat::loadFrom(logoData, static_cast<size_t>(logoSize));
     if (! source.isValid())
         return {};
 

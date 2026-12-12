@@ -62,6 +62,7 @@ private:
 class LogoSplash : public juce::Component
 {
 public:
+    LogoSplash() = default;
     void setLogoImage(juce::Image image) { logoImage = image; }
     void setSplashAlpha(float alpha) { splashAlpha = alpha; repaint(); }
     void paint(juce::Graphics& g) override
@@ -72,9 +73,9 @@ public:
             const float size = static_cast<float>(juce::jmin(getWidth(), getHeight())) * 0.52f;
             const float x = (static_cast<float>(getWidth()) - size) * 0.5f;
             const float y = (static_cast<float>(getHeight()) - size) * 0.5f;
-            g.drawImage(logoImage, x, y, size, size, 0, 0,
-                        logoImage.getWidth(), logoImage.getHeight(),
-                        true, splashAlpha);
+            g.setOpacity(splashAlpha);
+            g.drawImage(logoImage, juce::Rectangle<float>(x, y, size, size),
+                        juce::RectanglePlacement::centred, true);
         }
     }
 
